@@ -243,7 +243,15 @@
                             path.DirectoryPath,
                             projectDistribution.FolderName,
                             $"{projectDistribution.FolderName}.uproject");
-                        editorTargetName = projectDistribution.Build.Editor?.Target ?? "UnrealEditor";
+                        editorTargetName = "UnrealEditor";
+                        foreach (var vector in projectDistribution.Build)
+                        {
+                            if (vector.Type == Redpoint.Uet.Configuration.BuildConfigBuildVectorType.Editor &&
+                                vector.Targets?.Length >= 1)
+                            {
+                                editorTargetName = vector.Targets[0];
+                            }
+                        }
                     }
 
                     void LogExecution(string filePath, List<LogicalProcessArgument> arguments, bool isOnlyStarting)

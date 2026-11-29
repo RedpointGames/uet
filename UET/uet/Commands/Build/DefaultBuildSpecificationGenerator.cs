@@ -109,33 +109,6 @@
             return !hasErrored;
         }
 
-        private TargetConfig ComputeTargetConfig(string name, BuildConfigProjectBuildTarget? target, bool localExecutor)
-        {
-            if (target == null)
-            {
-                return new TargetConfig
-                {
-                    Targets = string.Empty,
-                    TargetPlatforms = string.Empty,
-                    Configurations = string.Empty,
-                    CookFlavors = string.Empty,
-                };
-            }
-
-            var targets = target.Targets ?? new[] { $"Unreal{name}" };
-            var targetPlatforms = FilterIncompatiblePlatforms(target.Platforms.Select(x => x.Platform).ToArray(), localExecutor);
-            var configurations = target.Configurations ?? new[] { "Development", "Shipping" };
-            var cookFlavors = target.Platforms.FirstOrDefault(x => x.Platform == "Android")?.CookFlavors ?? [];
-
-            return new TargetConfig
-            {
-                Targets = string.Join(";", targets),
-                TargetPlatforms = string.Join(";", targetPlatforms),
-                Configurations = string.Join(";", configurations),
-                CookFlavors = string.Join(";", cookFlavors),
-            };
-        }
-
         private TargetConfig ComputeTargetConfig(string name, BuildConfigPluginBuildTarget? target, bool localExecutor)
         {
             if (target == null)
@@ -695,12 +668,6 @@
             // Generate release version for project.
             var releaseVersion = _versioning.ComputeProjectReleaseVersion();
 
-            // Determine build matrix.
-            var editorTarget = distribution.Build.Editor?.Target ?? "UnrealEditor";
-            var gameConfig = ComputeTargetConfig("Game", distribution.Build.Game, localExecutor);
-            var clientConfig = ComputeTargetConfig("Client", distribution.Build.Client, localExecutor);
-            var serverConfig = ComputeTargetConfig("Server", distribution.Build.Server, localExecutor);
-
             // Write dynamic build includes for tests and deployments.
             var (scriptNodeIncludes, scriptMacroIncludes) = await WriteDynamicBuildGraphIncludeAsync(
                 buildGraphEnvironment,
@@ -740,24 +707,6 @@
 
                     // Build options
                     { "ExecuteBuild", executeBuild ? "true" : "false" },
-                    { "EditorTarget", editorTarget },
-                    { "GameTargets", gameConfig.Targets },
-                    { "ClientTargets", clientConfig.Targets },
-                    { "ServerTargets", serverConfig.Targets },
-                    { "GameTargetPlatforms", gameConfig.TargetPlatforms },
-                    { "ClientTargetPlatforms", clientConfig.TargetPlatforms },
-                    { "ServerTargetPlatforms", serverConfig.TargetPlatforms },
-                    { "GameConfigurations", gameConfig.Configurations },
-                    { "ClientConfigurations", clientConfig.Configurations },
-                    { "ServerConfigurations", serverConfig.Configurations },
-                    { "AndroidGameCookFlavors", gameConfig.CookFlavors },
-                    { "AndroidClientCookFlavors", clientConfig.CookFlavors },
-                    { "CreateReleaseVersion", (distribution.Build.CreateReleaseVersion ?? true) ? "true" : "false" },
-                    { "CookVersioned", (distribution.Build.CookVersioned ?? true) ? "true" : "false" },
-                    { "MobileShippingDistribution", (distribution.Build.MobileShippingDistribution ?? true) ? "true" : "false" },
-                    { "AndroidAutoStoreVersion", (distribution.Build.AndroidAutoStoreVersion ?? true) ? "true" : "false" },
-                    { "BuildCookRunArguments", distribution.Build.BuildCookRunArguments ?? string.Empty },
-                    { "WriteReleaseVersionToConfig", (distribution.Build.WriteReleaseVersionToConfig ?? true) ? "true" : "false" },
                     { "MacPlatforms", $"IOS;Mac" },
                     { "StrictIncludes", strictIncludes ? "true" : "false" },
 
@@ -973,24 +922,6 @@
 
                     // Build options
                     { "ExecuteBuild", "true" },
-                    { "EditorTarget", editorTarget },
-                    { "GameTargets", gameTarget },
-                    { "ClientTargets", string.Empty },
-                    { "ServerTargets", string.Empty },
-                    { "GameTargetPlatforms", string.Join(";", new[] { gameTargetPlatform }.Concat(extraPlatforms)) },
-                    { "ClientTargetPlatforms", string.Empty },
-                    { "ServerTargetPlatforms", string.Empty },
-                    { "GameConfigurations", gameConfigurations },
-                    { "ClientConfigurations", string.Empty },
-                    { "ServerConfigurations", string.Empty },
-                    { "AndroidGameCookFlavors", string.Empty },
-                    { "AndroidClientCookFlavors", string.Empty },
-                    { "CreateReleaseVersion", "true" },
-                    { "CookVersioned", "true" },
-                    { "MobileShippingDistribution", "true" },
-                    { "AndroidAutoStoreVersion", "true" },
-                    { "BuildCookRunArguments", string.Empty },
-                    { "WriteReleaseVersionToConfig", "true" },
                     { "MacPlatforms", $"IOS;Mac" },
                     { "StrictIncludes", strictIncludes ? "true" : "false" },
 

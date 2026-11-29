@@ -213,13 +213,14 @@
                                         {
                                             Name = "Test",
                                             ProjectName = Path.GetFileNameWithoutExtension(path.UProjectPath)!,
-                                            Build = new BuildConfigProjectBuild
-                                            {
-                                                Editor = new BuildConfigProjectBuildEditor
+                                            Build =
+                                            [
+                                                new BuildConfigBuildVector
                                                 {
-                                                    Target = editorTarget,
+                                                    Type = BuildConfigBuildVectorType.Editor,
+                                                    Targets = [editorTarget],
                                                 }
-                                            },
+                                            ],
                                             Tests = new[]
                                             {
                                                 new BuildConfigDynamic<BuildConfigProjectDistribution, ITestProvider>

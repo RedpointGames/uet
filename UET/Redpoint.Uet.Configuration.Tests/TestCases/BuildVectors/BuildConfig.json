@@ -1,0 +1,45 @@
+{
+  "Type": "Project",
+  "Distributions": [
+    {
+      "Name": "Legacy",
+      "FolderName": "_",
+      "ProjectName": "_",
+      "Build": {
+        "Editor": {
+          "Target": "MinuteOfMayhemEditor"
+        },
+        "Game": {
+          "Targets": [ "MinuteOfMayhem" ],
+          "Platforms": [ "Win64", "Android" ],
+          "Configurations": [ "Development" ]
+        }
+      }
+    },
+    {
+      "Name": "Vectors",
+      "FolderName": "_",
+      "ProjectName": "_",
+      "Build": [
+        {
+          "Type": "Editor",
+          "Targets": [ "MinuteOfMayhemEditor" ]
+        },
+        {
+          "Type": "Game",
+          "Targets": [ "MinuteOfMayhem" ],
+          "Platforms": [ "Win64", "Android" ],
+          "Configurations": [ "Development" ],
+          "ProjectPackaging": {
+            "CreateReleaseVersion": true,
+            "CookVersioned": true,
+            "MobileShippingDistribution": true,
+            "AndroidAutoStoreVersion": true,
+            "BuildCookRunArguments": "",
+            "WriteReleaseVersionToConfig": true
+          }
+        }
+      ]
+    }
+  ]
+}

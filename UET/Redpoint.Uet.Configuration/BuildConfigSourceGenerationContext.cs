@@ -15,6 +15,8 @@
     [JsonSerializable(typeof(BuildConfigEngineIncludeFragment))]
     [JsonSerializable(typeof(BuildConfigPluginIncludeFragment))]
     [JsonSerializable(typeof(BuildConfigProjectIncludeFragment))]
+    [JsonSerializable(typeof(BuildConfigProjectLegacyBuildEditor))]
+    [JsonSerializable(typeof(BuildConfigProjectLegacyBuildTarget))]
     public partial class BuildConfigSourceGenerationContext : JsonSerializerContext
     {
         public static BuildConfigSourceGenerationContext Create(
@@ -35,6 +37,7 @@
                     new BuildConfigDeploymentConverter<BuildConfigProjectDistribution>(serviceProvider),
                     new BuildConfigTestPredefinedConverter<BuildConfigPluginDistribution>(serviceProvider),
                     new BuildConfigTargetPlatformConverter(),
+                    new BuildConfigBuildVectorsConverter(),
 
                     new NullFilteringArrayConverter<BuildConfigDynamic<BuildConfigPluginDistribution, IPrepareProvider>>(),
                     new NullFilteringArrayConverter<BuildConfigDynamic<BuildConfigProjectDistribution, IPrepareProvider>>(),

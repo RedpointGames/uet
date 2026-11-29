@@ -20,24 +20,6 @@
 
   <!-- Build options -->
   <Option Name="ExecuteBuild" Restrict="true|false" DefaultValue="true" Description="Whether the build steps should be executed" />
-  <Option Name="EditorTarget" Restrict="[^ ]+" DefaultValue="UnrealEditor" Description="Name of the editor target to be built" />
-  <Option Name="GameTargets" Restrict="[^ ]*" DefaultValue="UnrealGame" Description="List of game targets to build, e.g. UnrealGame" />
-  <Option Name="ClientTargets" Restrict="[^ ]*" DefaultValue="UnrealClient" Description="List of client targets to build, e.g. UnrealClient" />
-  <Option Name="ServerTargets" Restrict="[^ ]*" DefaultValue="UnrealServer" Description="List of server targets to build, e.g. UnrealServer" />
-  <Option Name="GameTargetPlatforms" Restrict="[^ ]*" DefaultValue="Win64" Description="List of the game target platforms to build for, separated by semicolons, eg. Win64;Win32;Android"/>
-  <Option Name="ClientTargetPlatforms" Restrict="[^ ]*" DefaultValue="" Description="List of the client target platforms to build for, separated by semicolons, eg. Win64;Win32;Android"/>
-  <Option Name="ServerTargetPlatforms" Restrict="[^ ]*" DefaultValue="" Description="List of the server target platforms to build for, separated by semicolons, eg. Win64;Win32;Android"/>
-  <Option Name="GameConfigurations" Restrict="[^ ]*" DefaultValue="Development" Description="List of configurations to build the game targets for, e.g. Development;Shipping" />
-  <Option Name="ClientConfigurations" Restrict="[^ ]*" DefaultValue="Development" Description="List of configurations to build the client targets for, e.g. Development;Shipping" />
-  <Option Name="ServerConfigurations" Restrict="[^ ]*" DefaultValue="Development" Description="List of configurations to build the server targets for, e.g. Development;Shipping" />
-  <Option Name="AndroidGameCookFlavors" Restrict="[^ ]*" DefaultValue="ETC2" Description="The flavors to cook the Android game target for. e.g. ASTC;ETC2" />
-  <Option Name="AndroidClientCookFlavors" Restrict="[^ ]*" DefaultValue="ETC2" Description="The flavors to cook the Android client target for.  e.g. ASTC;ETC2" />
-  <Option Name="CreateReleaseVersion" Restrict="true|false" DefaultValue="true" Description="If false, -CreateReleaseVersion is not passed when cooking and staging, so no release data is written." />
-  <Option Name="CookVersioned" Restrict="true|false" DefaultValue="true" Description="If false, content is cooked unversioned, matching the BuildCookRun default." />
-  <Option Name="MobileShippingDistribution" Restrict="true|false" DefaultValue="true" Description="If false, Shipping builds for IOS and Android are not forced to pass -distribution." />
-  <Option Name="AndroidAutoStoreVersion" Restrict="true|false" DefaultValue="true" Description="If false, the Android StoreVersion and VersionDisplayName are not overridden with a timestamp." />
-  <Option Name="BuildCookRunArguments" Restrict=".*" DefaultValue="" Description="Additional arguments appended verbatim to every BuildCookRun invocation." />
-  <Option Name="WriteReleaseVersionToConfig" Restrict="true|false" DefaultValue="true" Description="If false, the release version is not written into the project's DefaultEngine.ini." />
   <Option Name="MacPlatforms" Restrict="[^ ]*" DefaultValue="Mac;IOS" Description="List of platforms that macOS agents should build instead of Windows, e.g. Mac;IOS" />
   <Option Name="StrictIncludes" Restrict="true|false" DefaultValue="false" Description="If enabled, builds with strict includes turned on." />
 
@@ -130,7 +112,7 @@
   <!--
     Macro for cooking a variant.
   -->
-  <Macro Name="CookVariant" Arguments="TargetType;TargetStore;CookFlavor">
+  <Macro Name="CookVariant" Arguments="TargetType;TargetStore;CookFlavor;CookVersioned;CreateReleaseVersion">
 
     <Property Name="TargetPlatform" Value="$(TargetStore)" />
     <Property Name="TargetPlatform" Value="Android" If="'$(TargetStore)' == 'MetaQuest'" />
@@ -190,7 +172,7 @@
   <!--
     Macro for packaging a variant.
   -->
-  <Macro Name="PackageVariant" Arguments="TargetType;TargetName;TargetStore;TargetConfiguration;CookFlavor">
+  <Macro Name="PackageVariant" Arguments="TargetType;TargetName;TargetStore;TargetConfiguration;CookFlavor;MobileShippingDistribution;AndroidAutoStoreVersion;BuildCookRunArguments;WriteReleaseVersionToConfig;CreateReleaseVersion">
 
     <!-- Variant name calculated before normalization this time, since we want multiple packaging jobs when targeting multiple stores. -->
     <Property Name="VariantName" Value="Package_$(TargetType)_$(TargetName)_$(TargetStore)_$(TargetConfiguration)_$(CookFlavor)" />
@@ -569,7 +551,8 @@
         <Tag
           BaseDir="$(ProjectRoot)$(Slash)Releases$(Slash)$(ReleaseVersion)$(Slash)$(StagePlatform)"
           Files="..."
-          With="$(StageOutputs)" />
+          With="$(StageOutputs)"
+          If="'$(CreateReleaseVersion)' == 'true'" />
 
       </Node>
 

@@ -48,7 +48,7 @@
 
             _logger.LogInformation("Received webhook message from GitLab");
 
-            var obj = JsonDocument.Parse(json).RootElement;
+            var obj = JsonElement.Parse(json);
             var objectKind = obj.GetProperty("object_kind").GetString();
             _logger.LogInformation($"Received object is '{objectKind}'");
             if (objectKind == "pipeline")

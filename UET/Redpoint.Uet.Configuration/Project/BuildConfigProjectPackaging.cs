@@ -1,33 +1,12 @@
 ﻿namespace Redpoint.Uet.Configuration.Project
 {
+    using System;
+    using System.Collections.Generic;
+    using System.Text;
     using System.Text.Json.Serialization;
 
-    public class BuildConfigProjectBuild
+    public class BuildConfigProjectPackaging
     {
-        /// <summary>
-        /// The build configuration for the editor target.
-        /// </summary>
-        [JsonPropertyName("Editor"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public BuildConfigProjectBuildEditor? Editor { get; set; }
-
-        /// <summary>
-        /// The build configuration for the game target.
-        /// </summary>
-        [JsonPropertyName("Game"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public BuildConfigProjectBuildTarget? Game { get; set; }
-
-        /// <summary>
-        /// The build configuration for the client target.
-        /// </summary>
-        [JsonPropertyName("Client"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public BuildConfigProjectBuildTarget? Client { get; set; }
-
-        /// <summary>
-        /// The build configuration for the server target.
-        /// </summary>
-        [JsonPropertyName("Server"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public BuildConfigProjectBuildTarget? Server { get; set; }
-
         /// <summary>
         /// If set to false, the build will not pass '-CreateReleaseVersion' when cooking and staging, so no
         /// release data is written under the project's 'Releases' folder. Defaults to true.
@@ -55,7 +34,7 @@
         /// </summary>
         [JsonPropertyName("AndroidAutoStoreVersion"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public bool? AndroidAutoStoreVersion { get; set; }
-      
+
         /// <summary>
         /// Additional arguments appended verbatim to every BuildCookRun invocation when staging and packaging,
         /// for example "-iostore -compressed -archive -archivedirectory=C:\Builds".
