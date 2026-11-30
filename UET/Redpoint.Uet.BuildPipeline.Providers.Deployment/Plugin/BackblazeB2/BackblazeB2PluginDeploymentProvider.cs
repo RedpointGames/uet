@@ -41,6 +41,24 @@
 
         public IRuntimeJson DynamicSettings { get; } = new DeploymentProviderRuntimeJson(DeploymentProviderSourceGenerationContext.WithStringEnum).BuildConfigPluginDeploymentBackblazeB2;
 
+        public IEnumerable<BuildConfigDynamic<BuildConfigPluginDistribution, IDeploymentProvider>> FilterEntries(
+            IEnumerable<BuildConfigDynamic<BuildConfigPluginDistribution, IDeploymentProvider>> entries)
+        {
+            if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("DL_BACKBLAZE_B2_KEY_ID")) &&
+                !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("DL_BACKBLAZE_B2_APPLICATION_KEY")))
+            {
+                return entries;
+            }
+            else
+            {
+                foreach (var entry in entries)
+                {
+                    _logger.LogWarning($"Backblaze B2 deployment step '{entry.Name}' are being skipped because environment variables DL_BACKBLAZE_B2_KEY_ID and/or DL_BACKBLAZE_B2_APPLICATION_KEY aren't set.");
+                }
+                return [];
+            }
+        }
+
         public async Task WriteBuildGraphNodesAsync(
             IBuildGraphEmitContext context,
             XmlWriter writer,

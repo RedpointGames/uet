@@ -30,5 +30,12 @@
         [JsonPropertyName("ScriptArguments")]
         [SuppressMessage("Performance", "CA1819:Properties should not return arrays", Justification = "This property is used for JSON serialization.")]
         public string[]? ScriptArguments { get; set; }
+
+        /// <summary>
+        /// Environment variables that must be set in order for this deployment step to run locally.
+        /// </summary>
+        [JsonPropertyName("RequiredEnvironmentVariables")]
+        [SuppressMessage("Performance", "CA1819:Properties should not return arrays", Justification = "This property is used for JSON serialization.")]
+        public string[] RequiredEnvironmentVariables { get; set; } = [];
     }
 }

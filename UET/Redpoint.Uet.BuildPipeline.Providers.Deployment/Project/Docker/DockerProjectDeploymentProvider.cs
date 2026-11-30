@@ -7,6 +7,7 @@
     using Redpoint.ProgressMonitor.Utils;
     using Redpoint.RuntimeJson;
     using Redpoint.Uet.BuildGraph;
+    using Redpoint.Uet.BuildPipeline.Providers.Deployment.Project.Custom;
     using Redpoint.Uet.BuildPipeline.Providers.Deployment.Project.Package;
     using Redpoint.Uet.Configuration;
     using Redpoint.Uet.Configuration.Dynamic;
@@ -42,6 +43,12 @@
         public string Type => "Docker";
 
         public IRuntimeJson DynamicSettings { get; } = new DeploymentProviderRuntimeJson(DeploymentProviderSourceGenerationContext.WithStringEnum).BuildConfigProjectDeploymentDocker;
+
+        public IEnumerable<BuildConfigDynamic<BuildConfigProjectDistribution, IDeploymentProvider>> FilterEntries(
+            IEnumerable<BuildConfigDynamic<BuildConfigProjectDistribution, IDeploymentProvider>> entries)
+        {
+            return entries;
+        }
 
         public async Task WriteBuildGraphNodesAsync(
             IBuildGraphEmitContext context,

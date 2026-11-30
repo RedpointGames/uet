@@ -41,6 +41,7 @@
         {
             private readonly ConcurrentDictionary<string, bool> _emitOnce = new ConcurrentDictionary<string, bool>();
             private readonly bool _filterHostToCurrentPlatformOnly;
+            private readonly bool _isLocalBuild;
 
             public BuildGraphEmitContext(
                 IServiceProvider serviceProvider,
@@ -48,9 +49,14 @@
             {
                 Services = serviceProvider;
                 _filterHostToCurrentPlatformOnly = filterHostToCurrentPlatformOnly;
+
+                // "filter host to current platform only" is always only true for local builds.
+                _isLocalBuild = filterHostToCurrentPlatformOnly;
             }
 
             public IServiceProvider Services { get; }
+
+            public bool IsLocalBuild => _isLocalBuild;
 
             public bool CanHostPlatformBeUsed(BuildConfigHostPlatform platform)
             {
@@ -137,7 +143,7 @@
                     context,
                     writer,
                     buildConfigDistribution,
-                    byType).ConfigureAwait(false);
+                    context.IsLocalBuild ? provider.FilterEntries(byType) : byType).ConfigureAwait(false);
             }
         }
 

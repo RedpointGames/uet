@@ -38,6 +38,23 @@
 
         public IRuntimeJson DynamicSettings { get; } = new DeploymentProviderRuntimeJson(DeploymentProviderSourceGenerationContext.WithStringEnum).BuildConfigProjectDeploymentMeta;
 
+        public IEnumerable<BuildConfigDynamic<BuildConfigProjectDistribution, IDeploymentProvider>> FilterEntries(
+            IEnumerable<BuildConfigDynamic<BuildConfigProjectDistribution, IDeploymentProvider>> entries)
+        {
+            if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("META_QUEST_APP_SECRET")))
+            {
+                return entries;
+            }
+            else
+            {
+                foreach (var entry in entries)
+                {
+                    _logger.LogWarning($"Meta deployment step '{entry.Name}' are being skipped because environment variable META_QUEST_APP_SECRET isn't set.");
+                }
+                return [];
+            }
+        }
+
         public async Task WriteBuildGraphNodesAsync(
             IBuildGraphEmitContext context,
             XmlWriter writer,

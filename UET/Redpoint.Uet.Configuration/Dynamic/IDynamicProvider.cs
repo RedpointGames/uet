@@ -15,6 +15,17 @@
     public interface IDynamicProvider<TDistribution, TBaseClass> : IDynamicProviderRegistration, IDynamicProvider
     {
         /// <summary>
+        /// Allows a provide to filter out entries that can't run due to the current environment. This is used to automatically exclude deployment steps that can't run locally.
+        /// </summary>
+        /// <param name="entries">The original entries.</param>
+        /// <returns>The new list of entries to actually use.</returns>
+        public IEnumerable<BuildConfigDynamic<TDistribution, TBaseClass>> FilterEntries(
+            IEnumerable<BuildConfigDynamic<TDistribution, TBaseClass>> entries)
+        {
+            return entries;
+        }
+
+        /// <summary>
         /// Writes the build graph nodes for all of the elements of the same type.
         /// </summary>
         /// <param name="context"></param>
