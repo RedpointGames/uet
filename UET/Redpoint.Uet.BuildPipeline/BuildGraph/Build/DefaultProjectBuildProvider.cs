@@ -377,6 +377,7 @@
                                     AgentType = "Win64",
                                     NodeName = name,
                                     Produces = string.Join(";", t.Select(x => x.ProducesTag)),
+                                    Requires = "$(EditorBinaries);$(BuildToolBinaries)",
                                 },
                                 async writer =>
                                 {
@@ -429,6 +430,7 @@
                                     AgentType = "Win64",
                                     NodeName = $"Cook {cookVariant.TargetType} {cookVariant.TargetPlatform} {cookVariant.CookFlavor}",
                                     Produces = cookVariant.ProducesTag,
+                                    Requires = "$(EditorBinaries);$(BuildToolBinaries)",
                                 },
                                 async writer =>
                                 {
