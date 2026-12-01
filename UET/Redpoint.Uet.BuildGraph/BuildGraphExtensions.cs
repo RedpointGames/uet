@@ -144,7 +144,11 @@
             {
                 await writer.WriteAttributeStringAsync(null, "If", null, props.If).ConfigureAwait(false);
             }
-            if (props.Arguments != null)
+            if (props.Versioned != null)
+            {
+                await writer.WriteAttributeStringAsync(null, "Versioned", null, props.Versioned).ConfigureAwait(false);
+            }
+            if (!string.IsNullOrWhiteSpace(props.Arguments))
             {
                 await writer.WriteAttributeStringAsync(null, "Arguments", null, props.Arguments).ConfigureAwait(false);
             }
@@ -159,7 +163,10 @@
             ArgumentNullException.ThrowIfNull(props);
 
             await writer.WriteStartElementAsync(null, "Copy", null).ConfigureAwait(false);
-            await writer.WriteAttributeStringAsync(null, "Files", null, props.Files).ConfigureAwait(false);
+            if (props.Files != null)
+            {
+                await writer.WriteAttributeStringAsync(null, "Files", null, props.Files).ConfigureAwait(false);
+            }
             await writer.WriteAttributeStringAsync(null, "From", null, props.From).ConfigureAwait(false);
             await writer.WriteAttributeStringAsync(null, "To", null, props.To).ConfigureAwait(false);
             if (props.Tag != null)

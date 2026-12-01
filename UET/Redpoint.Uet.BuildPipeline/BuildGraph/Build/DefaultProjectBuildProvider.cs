@@ -32,6 +32,35 @@
             });
         }
 
+        private static string TargetTypeToString(BuildConfigBuildVectorType value)
+        {
+            return value switch
+            {
+                BuildConfigBuildVectorType.Editor => "Editor",
+                BuildConfigBuildVectorType.Game => "Game",
+                BuildConfigBuildVectorType.Client => "Client",
+                BuildConfigBuildVectorType.Server => "Server",
+                _ => throw new NotSupportedException()
+            };
+        }
+
+        private record class CookVariant
+        {
+            public required string ProducesTag { get; init; }
+
+            public required string TargetType { get; init; }
+
+            public required string TargetPlatform { get; init; }
+
+            public required string CookFlavor { get; init; }
+
+            public required string CookPlatform { get; init; }
+
+            public required bool CookVersioned { get; init; }
+
+            public required bool CreateReleaseVersion { get; init; }
+        }
+
         public async Task WriteBuildGraphNodesAsync(
             IBuildGraphEmitContext context,
             XmlWriter writer,
@@ -125,13 +154,7 @@
                 }
                 else
                 {
-                    var type = vector.Type switch
-                    {
-                        BuildConfigBuildVectorType.Game => "Game",
-                        BuildConfigBuildVectorType.Client => "Client",
-                        BuildConfigBuildVectorType.Server => "Server",
-                        _ => throw new NotSupportedException(),
-                    };
+                    var type = TargetTypeToString(vector.Type);
                     vectors.Add(new CompilationVector
                     {
                         Platforms = NormalizePlatforms((vector.Platforms ?? []).Select(x => x.Platform)).ToArray(),
@@ -279,6 +302,9 @@
                 },
                 async writer =>
                 {
+                    var cookVariantsGenerated = new HashSet<string>();
+                    var cookMappings = new Dictionary<string, CookVariant>();
+
                     foreach (var vector in buildConfigDistribution.Build)
                     {
                         if (vector.Type == BuildConfigBuildVectorType.Editor)
@@ -293,31 +319,175 @@
                             {
                                 cookFlavors = ["NoCookFlavor"];
                             }
+
                             foreach (var cookFlavor in cookFlavors)
                             {
-                                await writer.WriteExpandAsync(
-                                    new ExpandElementProperties
-                                    {
-                                        Name = "CookVariant",
-                                        Attributes =
+                                var cookPlatform = platform.Platform;
+                                if (cookPlatform == "Win64")
+                                {
+                                    cookPlatform = "Windows";
+                                }
+                                if (cookFlavor != "NoCookFlavor")
+                                {
+                                    cookPlatform = $"{cookPlatform}_{cookFlavor}";
+                                }
+                                if (vector.Type == BuildConfigBuildVectorType.Client)
+                                {
+                                    cookPlatform += "Client";
+                                }
+                                if (vector.Type == BuildConfigBuildVectorType.Server &&
+                                    (cookPlatform == "Mac" || cookPlatform == "Linux" || cookPlatform == "Windows"))
+                                {
+                                    cookPlatform += "Server";
+                                }
+
+                                var targetType = TargetTypeToString(vector.Type);
+
+                                var cookVariant = $"{targetType}CookedContent_{platform.Platform}_{cookFlavor}";
+                                if (cookVariantsGenerated.Contains(cookVariant))
+                                {
+                                    continue;
+                                }
+
+                                cookMappings.Add(cookPlatform, new CookVariant
+                                {
+                                    ProducesTag = "#" + cookVariant,
+                                    TargetType = targetType,
+                                    TargetPlatform = platform.Platform,
+                                    CookFlavor = cookFlavor,
+                                    CookPlatform = cookPlatform,
+                                    CookVersioned = vector.ProjectPackaging?.CookVersioned ?? true,
+                                    CreateReleaseVersion = vector.ProjectPackaging?.CreateReleaseVersion ?? true,
+                                });
+                            }
+                        }
+                    }
+
+                    if (context.IsLocalBuild && System.Environment.GetEnvironmentVariable("UET_ALWAYS_USE_DISTRIBUTED_COOK") != "1")
+                    {
+                        // Merge all cook tasks into a single job, so that we eliminate the overhead of initializing the Unreal Editor every time.
+                        foreach (var t in cookMappings.Values.GroupBy(x => (x.CookVersioned, x.CreateReleaseVersion)))
+                        {
+                            var name = $"Cook {(t.Key.CookVersioned ? "Versioned" : "Unversioned")} {(t.Key.CreateReleaseVersion ? "Released" : "Unreleased")}";
+                            await writer.WriteAgentNodeAsync(
+                                new AgentNodeElementProperties
+                                {
+                                    AgentName = name,
+                                    AgentStage = "Windows Cook",
+                                    AgentType = "Win64",
+                                    NodeName = name,
+                                    Produces = string.Join(";", t.Select(x => x.ProducesTag)),
+                                },
+                                async writer =>
+                                {
+                                    await writer.WriteCookAsync(
+                                        new CookElementProperties
                                         {
+                                            Project = "$(UProjectPath)",
+                                            Platform = string.Join("+", t.Select(x => x.CookPlatform)),
+                                            Tag = "#AllCookedContent",
+                                            Versioned = t.Key.CookVersioned ? "true" : "false",
+                                            Arguments = t.Key.CreateReleaseVersion
+                                                ? "-CreateReleaseVersion=\"$(ReleaseVersion)\""
+                                                : ""
+                                        });
+
+                                    // @note: Local builds aren't expected to use UET_ZEN_PUBLISH_HOST, so we don't handle that here. If UE's cooking system
+                                    // ends up being distributed via UBA, we will have to support it and make this unified cook path work on build servers.
+
+                                    foreach (var cookVariant in t)
+                                    {
+                                        await writer.WriteTagAsync(
+                                            new TagElementProperties
                                             {
-                                                "TargetType",
-                                                vector.Type switch
-                                                {
-                                                    BuildConfigBuildVectorType.Game => "Game",
-                                                    BuildConfigBuildVectorType.Client => "Client",
-                                                    BuildConfigBuildVectorType.Server => "Server",
-                                                    _ => throw new NotSupportedException(),
-                                                }
-                                            },
-                                            { "TargetStore", platform.Platform },
-                                            { "CookFlavor", cookFlavor },
-                                            { "CookVersioned", (vector.ProjectPackaging?.CookVersioned ?? true) ? "true" : "false" },
-                                            { "CreateReleaseVersion", (vector.ProjectPackaging?.CreateReleaseVersion ?? true) ? "true" : "false" },
-                                        }
+                                                Files = $"#AllCookedContent",
+                                                With = cookVariant.ProducesTag,
+                                            });
+                                    }
+                                });
+                            foreach (var cookVariant in t)
+                            {
+                                await writer.WritePropertyAsync(
+                                    new PropertyElementProperties
+                                    {
+                                        Name = $"{cookVariant.TargetType}CookedContent",
+                                        Value = $"$({cookVariant.TargetType}CookedContent){cookVariant.ProducesTag};",
                                     });
                             }
+                        }
+                    }
+                    else
+                    {
+                        // Distribute cook jobs across multiple build nodes.
+                        foreach (var cookVariant in cookMappings.Values)
+                        {
+                            await writer.WriteAgentNodeAsync(
+                                new AgentNodeElementProperties
+                                {
+                                    AgentName = $"Cook {cookVariant.TargetType} {cookVariant.TargetPlatform} {cookVariant.CookFlavor}",
+                                    AgentStage = "Windows Cook",
+                                    AgentType = "Win64",
+                                    NodeName = $"Cook {cookVariant.TargetType} {cookVariant.TargetPlatform} {cookVariant.CookFlavor}",
+                                    Produces = cookVariant.ProducesTag,
+                                },
+                                async writer =>
+                                {
+                                    await writer.WriteCookAsync(
+                                        new CookElementProperties
+                                        {
+                                            Project = "$(UProjectPath)",
+                                            Platform = cookVariant.CookPlatform,
+                                            Tag = cookVariant.ProducesTag,
+                                            Versioned = cookVariant.CookVersioned ? "true" : "false",
+                                            Arguments = cookVariant.CreateReleaseVersion
+                                                ? "-CreateReleaseVersion=\"$(ReleaseVersion)\""
+                                                : ""
+                                        });
+
+                                    await writer.WriteDoAsync(
+                                        new DoElementProperties
+                                        {
+                                            If = "'$(IsUnrealEngineInstalled)' != 'true' and '$(UET_ZEN_PUBLISH_HOST)' != ''"
+                                        },
+                                        async writer =>
+                                        {
+                                            await writer.WriteCopyAsync(
+                                                new CopyElementProperties
+                                                {
+                                                    From = "$(ProjectRoot)/Binaries/Win64/ZenLaunch.exe",
+                                                    To = "$(EnginePath)/Engine/Binaries/Win64/ZenLaunch.exe",
+                                                    If = "!Exists('$(EnginePath)/Engine/Binaries/Win64/ZenLaunch.exe')"
+                                                });
+
+                                            await writer.WriteStartElementAsync(null, "ZenExportSnapshot", null).ConfigureAwait(false);
+                                            await writer.WriteAttributeStringAsync(null, "Project", null, "$(UProjectPath)").ConfigureAwait(false);
+                                            await writer.WriteAttributeStringAsync(null, "Platform", null, cookVariant.CookPlatform).ConfigureAwait(false);
+                                            await writer.WriteAttributeStringAsync(null, "DestinationStorageType", null, "Zen").ConfigureAwait(false);
+                                            await writer.WriteAttributeStringAsync(null, "DestinationZenHost", null, "$(UET_ZEN_PUBLISH_HOST)").ConfigureAwait(false);
+                                            await writer.WriteAttributeStringAsync(null, "DestinationIdentifier", null, $"{cookVariant.TargetType}CookedContent_{cookVariant.TargetPlatform}_{cookVariant.CookFlavor}_$(Timestamp)").ConfigureAwait(false);
+                                            await writer.WriteAttributeStringAsync(null, "SnapshotDescriptorFile", null, $"$(ProjectRoot)/Saved/Cooked/{cookVariant.TargetType}CookedContent_{cookVariant.TargetPlatform}_{cookVariant.CookFlavor}-zen.json").ConfigureAwait(false);
+                                            await writer.WriteEndElementAsync().ConfigureAwait(false);
+
+                                            await writer.WriteTagAsync(
+                                                new TagElementProperties
+                                                {
+                                                    Files = $"$(ProjectRoot)/Saved/Cooked/{cookVariant.TargetType}CookedContent_{cookVariant.TargetPlatform}_{cookVariant.CookFlavor}-zen.json",
+                                                    With = cookVariant.ProducesTag,
+                                                });
+
+                                            await writer.WriteLogAsync(
+                                                new LogElementProperties
+                                                {
+                                                    Message = $"Creating Zen snapshot descriptor file at: $(ProjectRoot)/Saved/Cooked/{cookVariant.TargetType}CookedContent_{cookVariant.TargetPlatform}_{cookVariant.CookFlavor}-zen.json"
+                                                });
+                                        });
+                                });
+                            await writer.WritePropertyAsync(
+                                new PropertyElementProperties
+                                {
+                                    Name = $"{cookVariant.TargetType}CookedContent",
+                                    Value = $"$({cookVariant.TargetType}CookedContent){cookVariant.ProducesTag};",
+                                });
                         }
                     }
                 });
