@@ -136,5 +136,58 @@ namespace Redpoint.Uet.Configuration.Tests
                 JsonSerializer.Deserialize(stream, BuildConfigSourceGenerationContext.Create(sp, basePath).BuildConfig);
             }
         }
+
+        [Fact]
+        public void BuildVectors()
+        {
+            var services = CreateServices();
+
+            var sp = services.BuildServiceProvider();
+
+            var basePath = Path.Combine("TestCases", "BuildVectors");
+            using (var stream = new FileStream(Path.Combine(basePath, "BuildConfig.json"), FileMode.Open, FileAccess.Read, FileShare.Read))
+            {
+                var buildConfig = JsonSerializer.Deserialize(stream, BuildConfigSourceGenerationContext.Create(sp, basePath).BuildConfig);
+                var buildConfigProject = Assert.IsType<BuildConfigProject>(buildConfig);
+
+                Assert.Equal(2, buildConfigProject.Distributions.Count);
+
+                var legacy = buildConfigProject.Distributions.First(x => x.Name == "Legacy");
+                var vectors = buildConfigProject.Distributions.First(x => x.Name == "Vectors");
+
+                void ValidateVectors(BuildConfigProjectDistribution distribution)
+                {
+                    Assert.Equal(2, distribution.Build.Length);
+                    foreach (var vector in distribution.Build)
+                    {
+                        if (vector.Type == BuildConfigBuildVectorType.Editor)
+                        {
+                            Assert.NotNull(vector.Targets);
+                            Assert.Single(vector.Targets, "MinuteOfMayhemEditor");
+                            Assert.Null(vector.Platforms);
+                            Assert.Null(vector.Configurations);
+                        }
+                        else if (vector.Type == BuildConfigBuildVectorType.Game)
+                        {
+                            Assert.NotNull(vector.Targets);
+                            Assert.NotNull(vector.Platforms);
+                            Assert.NotNull(vector.Configurations);
+                            Assert.Single(vector.Targets, "MinuteOfMayhem");
+                            Assert.Equal(2, vector.Platforms.Length);
+                            Assert.Equal("Win64", vector.Platforms[0].Platform);
+                            Assert.Equal("Android", vector.Platforms[1].Platform);
+                            Assert.Equal(new[] { "Development" }, vector.Configurations);
+                        }
+                        else
+                        {
+                            Assert.Fail("Unexpected vector in Build array.");
+                        }
+                    }
+                }
+
+                ValidateVectors(legacy);
+                ValidateVectors(vectors);
+            }
+        }
     }
 }

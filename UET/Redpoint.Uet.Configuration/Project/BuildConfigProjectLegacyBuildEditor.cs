@@ -2,7 +2,7 @@
 {
     using System.Text.Json.Serialization;
 
-    public class BuildConfigProjectBuildEditor
+    public class BuildConfigProjectLegacyBuildEditor
     {
         /// <summary>
         /// The editor target to build.

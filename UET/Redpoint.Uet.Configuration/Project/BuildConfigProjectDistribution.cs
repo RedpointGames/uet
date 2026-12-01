@@ -36,10 +36,11 @@
         public BuildConfigDynamic<BuildConfigProjectDistribution, IPrepareProvider>[]? Prepare { get; set; }
 
         /// <summary>
-        /// Specifies how to build, cook and stage the project.
+        /// Specifies how to build the project.
         /// </summary>
         [JsonPropertyName("Build")]
-        public BuildConfigProjectBuild Build { get; set; } = new BuildConfigProjectBuild();
+        [SuppressMessage("Performance", "CA1819:Properties should not return arrays", Justification = "This property is used for JSON serialization.")]
+        public BuildConfigBuildVector[] Build { get; set; } = [];
 
         /// <summary>
         /// A list of tests to run for the project.
