@@ -25,5 +25,10 @@
         /// <param name="platform">The platform to consider.</param>
         /// <returns>Whether the platform that can actually be used.</returns>
         bool CanHostPlatformBeUsed(BuildConfigHostPlatform platform);
+
+        /// <summary>
+        /// If true, this build is running locally, and deployment steps that can't run should be filtered out instead of allowing them to fail the build.
+        /// </summary>
+        bool IsLocalBuild { get; }
     }
 }

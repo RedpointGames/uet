@@ -51,6 +51,31 @@
 
         public IRuntimeJson DynamicSettings { get; } = new DeploymentProviderRuntimeJson(DeploymentProviderSourceGenerationContext.WithStringEnum).BuildConfigProjectDeploymentGooglePlay;
 
+        public IEnumerable<BuildConfigDynamic<BuildConfigProjectDistribution, IDeploymentProvider>> FilterEntries(
+            IEnumerable<BuildConfigDynamic<BuildConfigProjectDistribution, IDeploymentProvider>> entries)
+        {
+            foreach (var entry in entries)
+            {
+                var config = (BuildConfigProjectDeploymentGooglePlay)entry.DynamicSettings;
+
+                var jsonKeyPath = Environment.GetEnvironmentVariable("UET_GOOGLE_PLAY_JSON_KEY_PATH");
+                if (string.IsNullOrWhiteSpace(jsonKeyPath))
+                {
+                    if (!string.IsNullOrWhiteSpace(config.JsonKeyPath))
+                    {
+                        yield return entry;
+                    }
+                    else
+                    {
+                        _logger.LogWarning($"Deployment step '{entry.Name}' is being skipped because the UET_GOOGLE_PLAY_JSON_KEY_PATH environment variable is not set, which is required for Google Play deployments if you don't set the 'JsonKeyPath' property in the BuildConfig.json file. Set this environment variable on the command line or in your build server configuration.");
+                    }
+                }
+                else
+                {
+                    yield return entry;
+                }
+            }
+        }
 
         public async Task WriteBuildGraphNodesAsync(
             IBuildGraphEmitContext context,

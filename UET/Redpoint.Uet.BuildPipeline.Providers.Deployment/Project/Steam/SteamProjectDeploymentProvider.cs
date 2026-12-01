@@ -34,6 +34,38 @@
 
         public IRuntimeJson DynamicSettings { get; } = new DeploymentProviderRuntimeJson(DeploymentProviderSourceGenerationContext.WithStringEnum).BuildConfigProjectDeploymentSteam;
 
+        public IEnumerable<BuildConfigDynamic<BuildConfigProjectDistribution, IDeploymentProvider>> FilterEntries(
+            IEnumerable<BuildConfigDynamic<BuildConfigProjectDistribution, IDeploymentProvider>> entries)
+        {
+            foreach (var entry in entries)
+            {
+                var config = (BuildConfigProjectDeploymentSteam)entry.DynamicSettings;
+
+                var steamUsername = Environment.GetEnvironmentVariable("STEAM_USERNAME");
+                var steamCmdPath = Environment.GetEnvironmentVariable("STEAM_STEAMCMD_PATH");
+
+                if (string.IsNullOrWhiteSpace(steamUsername))
+                {
+                    if (string.IsNullOrWhiteSpace(config.SteamUsername))
+                    {
+                        _logger.LogWarning($"Steam deployment step '{entry.Name}' is being skipped because the STEAM_USERNAME environment variable isn't set, which is required for Steam deployments. Set this environment variable on the command line or in your build server configuration.");
+                        continue;
+                    }
+                }
+
+                if (string.IsNullOrWhiteSpace(steamCmdPath))
+                {
+                    if (string.IsNullOrWhiteSpace(config.SteamCmdPath))
+                    {
+                        _logger.LogWarning($"Steam deployment step '{entry.Name}' is being skipped because the STEAM_STEAMCMD_PATH environment variable isn't set, which is required for Steam deployments. This must point to the steamcmd.exe executable. Set this environment variable on the command line or in your build server configuration.");
+                        continue;
+                    }
+                }
+
+                yield return entry;
+            }
+        }
+
         public async Task WriteBuildGraphNodesAsync(
             IBuildGraphEmitContext context,
             XmlWriter writer,

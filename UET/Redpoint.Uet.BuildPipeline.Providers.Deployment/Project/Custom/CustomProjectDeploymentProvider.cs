@@ -1,8 +1,11 @@
 ﻿namespace Redpoint.Uet.BuildPipeline.Providers.Deployment.Project.Custom
 {
+    using Microsoft.Extensions.Logging;
     using Redpoint.RuntimeJson;
     using Redpoint.Uet.BuildGraph;
+    using Redpoint.Uet.BuildPipeline.Providers.Deployment.Plugin.BackblazeB2;
     using Redpoint.Uet.Configuration.Dynamic;
+    using Redpoint.Uet.Configuration.Plugin;
     using Redpoint.Uet.Configuration.Project;
     using System;
     using System.Collections.Generic;
@@ -11,9 +14,39 @@
 
     internal sealed class CustomProjectDeploymentProvider : IProjectDeploymentProvider
     {
+        private readonly ILogger<CustomProjectDeploymentProvider> _logger;
+
+        public CustomProjectDeploymentProvider(
+            ILogger<CustomProjectDeploymentProvider> logger)
+        {
+            _logger = logger;
+        }
+
         public string Type => "Custom";
 
         public IRuntimeJson DynamicSettings { get; } = new DeploymentProviderRuntimeJson(DeploymentProviderSourceGenerationContext.WithStringEnum).BuildConfigProjectDeploymentCustom;
+
+        public IEnumerable<BuildConfigDynamic<BuildConfigProjectDistribution, IDeploymentProvider>> FilterEntries(
+            IEnumerable<BuildConfigDynamic<BuildConfigProjectDistribution, IDeploymentProvider>> entries)
+        {
+            foreach (var entry in entries)
+            {
+                var settings = (BuildConfigProjectDeploymentCustom)entry.DynamicSettings;
+                var skip = false;
+                foreach (var environmentVariable in settings.RequiredEnvironmentVariables)
+                {
+                    if (string.IsNullOrWhiteSpace(environmentVariable))
+                    {
+                        _logger.LogWarning($"Custom deployment step '{entry.Name}' is being skipped because the environment variable {environmentVariable} isn't set.");
+                        skip = true;
+                    }
+                }
+                if (!skip)
+                {
+                    yield return entry;
+                }
+            }
+        }
 
         public async Task WriteBuildGraphNodesAsync(
             IBuildGraphEmitContext context,

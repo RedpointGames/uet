@@ -9,6 +9,7 @@
     using Redpoint.Uet.BuildPipeline.Providers.Deployment.Project.Package;
     using Redpoint.Uet.Configuration;
     using Redpoint.Uet.Configuration.Dynamic;
+    using Redpoint.Uet.Configuration.Plugin;
     using Redpoint.Uet.Configuration.Project;
     using Redpoint.Uet.Workspace.Reservation;
     using System;
@@ -42,6 +43,13 @@
         public string Type => "ItchIo";
 
         public IRuntimeJson DynamicSettings { get; } = new DeploymentProviderRuntimeJson(DeploymentProviderSourceGenerationContext.WithStringEnum).BuildConfigProjectDeploymentItchIo;
+
+        public IEnumerable<BuildConfigDynamic<BuildConfigProjectDistribution, IDeploymentProvider>> FilterEntries(
+            IEnumerable<BuildConfigDynamic<BuildConfigProjectDistribution, IDeploymentProvider>> entries)
+        {
+            // We don't require BUTLER_API_KEY to allow deployment steps to proceed on developer machines.
+            return entries;
+        }
 
         public async Task WriteBuildGraphNodesAsync(
             IBuildGraphEmitContext context,

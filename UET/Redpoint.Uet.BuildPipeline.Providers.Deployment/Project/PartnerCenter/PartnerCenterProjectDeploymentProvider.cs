@@ -52,6 +52,24 @@
 
         public IRuntimeJson DynamicSettings { get; } = new DeploymentProviderRuntimeJson(DeploymentProviderSourceGenerationContext.WithStringEnum).BuildConfigProjectDeploymentPartnerCenter;
 
+        public IEnumerable<BuildConfigDynamic<BuildConfigProjectDistribution, IDeploymentProvider>> FilterEntries(
+            IEnumerable<BuildConfigDynamic<BuildConfigProjectDistribution, IDeploymentProvider>> entries)
+        {
+            if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("UET_PARTNER_CENTER_TENANT_ID")) &&
+                !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("UET_PARTNER_CENTER_CLIENT_ID")) &&
+                !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("UET_PARTNER_CENTER_CLIENT_SECRET")))
+            {
+                return entries;
+            }
+            else
+            {
+                foreach (var entry in entries)
+                {
+                    _logger.LogWarning($"Partner Center deployment step '{entry.Name}' are being skipped because environment variables UET_PARTNER_CENTER_TENANT_ID, UET_PARTNER_CENTER_CLIENT_ID or UET_PARTNER_CENTER_CLIENT_SECRET aren't set.");
+                }
+                return [];
+            }
+        }
 
         public async Task WriteBuildGraphNodesAsync(
             IBuildGraphEmitContext context,
