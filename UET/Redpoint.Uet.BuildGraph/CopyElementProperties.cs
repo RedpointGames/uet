@@ -2,7 +2,7 @@
 {
     public record class CopyElementProperties : ElementProperties
     {
-        public required string Files { get; set; }
+        public string? Files { get; set; }
 
         public required string From { get; set; }
 
