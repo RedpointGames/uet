@@ -127,6 +127,45 @@
             }
         }
 
+        private class PackageUploaderCaptureSpecification : ICaptureSpecification
+        {
+            private ILogger<PartnerCenterProjectDeploymentProvider> _logger;
+
+            public PackageUploaderCaptureSpecification(ILogger<PartnerCenterProjectDeploymentProvider> logger)
+            {
+                _logger = logger;
+            }
+
+            public bool NeedsRetry { get; set; }
+
+            public bool InterceptStandardInput => false;
+
+            public bool InterceptStandardOutput => true;
+
+            public bool InterceptStandardError => false;
+
+            public void OnReceiveStandardError(string data)
+            {
+                throw new NotImplementedException();
+            }
+
+            public void OnReceiveStandardOutput(string data)
+            {
+                // Handle random 404 errors from the Partner Center API by retrying operations.
+                if (data.Contains("404 (Not Found)", StringComparison.OrdinalIgnoreCase))
+                {
+                    NeedsRetry = true;
+                }
+
+                _logger.LogInformation(data);
+            }
+
+            public string? OnRequestStandardInputAtStartup()
+            {
+                throw new NotImplementedException();
+            }
+        }
+
         public async Task<int> ExecuteBuildGraphNodeAsync(
             object configUnknown,
             Dictionary<string, string> runtimeSettings,
@@ -177,28 +216,40 @@
                         cancellationToken);
 
                     _logger.LogInformation($"Removing existing draft packages from '{config.PublishToSandbox}' sandbox...");
-                    var exitCode = await _processExecutor.ExecuteAsync(
-                        new ProcessSpecification
-                        {
-                            FilePath = await _pathResolver.ResolveBinaryPath("packageuploadercmd"),
-                            Arguments =
-                            [
-                                "RemovePackages",
-                                "-a",
-                                "AppSecret",
-                                "-s",
-                                clientSecret,
-                                "-c",
-                                operationConfigFilePath,
-                            ]
-                        },
-                        CaptureSpecification.Passthrough,
-                        cancellationToken);
-                    if (exitCode != 0)
+                    do
                     {
-                        _logger.LogError($"Failed to remove existing draft packages in Partner Center for '{config.PublishToSandbox}' sandbox.");
-                        return exitCode;
+                        var capture = new PackageUploaderCaptureSpecification(_logger);
+                        var exitCode = await _processExecutor.ExecuteAsync(
+                            new ProcessSpecification
+                            {
+                                FilePath = await _pathResolver.ResolveBinaryPath("packageuploadercmd"),
+                                Arguments =
+                                [
+                                    "RemovePackages",
+                                    "-a",
+                                    "AppSecret",
+                                    "-s",
+                                    clientSecret,
+                                    "-c",
+                                    operationConfigFilePath,
+                                ]
+                            },
+                            capture,
+                            cancellationToken);
+                        if (exitCode != 0)
+                        {
+                            if (capture.NeedsRetry)
+                            {
+                                _logger.LogWarning("Retrying due to intermittent 404 error from Partner Center...");
+                                continue;
+                            }
+
+                            _logger.LogError($"Failed to remove existing draft packages in Partner Center for '{config.PublishToSandbox}' sandbox.");
+                            return exitCode;
+                        }
+                        break;
                     }
+                    while (true);
                 }
                 finally
                 {
@@ -217,7 +268,7 @@
                     _logger.LogError($"Expected directory '{stagedPath}' to exist after build.");
                     return 1;
                 }
-                var packageExtension = package.Platform == "Win64" ? "msixvc" : "xvc";
+                var packageExtension = package.Platform.Contains("Win", StringComparison.Ordinal) ? "msixvc" : "xvc";
                 var packageFilePath = Directory.GetFiles(stagedPath, $"*.{packageExtension}").FirstOrDefault();
                 var ekbFilePath = Directory.GetFiles(stagedPath, "*.ekb").FirstOrDefault();
                 var subValFilePath = Directory.GetFiles(stagedPath, "Validator_*.xml").FirstOrDefault();
@@ -269,28 +320,40 @@
                         cancellationToken);
 
                     _logger.LogInformation($"Uploading '{package.Platform}' package to Partner Center branch '{config.BranchDisplayName}'...");
-                    var exitCode = await _processExecutor.ExecuteAsync(
-                        new ProcessSpecification
-                        {
-                            FilePath = await _pathResolver.ResolveBinaryPath("packageuploadercmd"),
-                            Arguments =
-                            [
-                                "UploadXvcPackage",
-                                "-a",
-                                "AppSecret",
-                                "-s",
-                                clientSecret,
-                                "-c",
-                                operationConfigFilePath,
-                            ]
-                        },
-                        CaptureSpecification.Passthrough,
-                        cancellationToken);
-                    if (exitCode != 0)
+                    do
                     {
-                        _logger.LogError($"Failed to upload '{package.Platform}' package to Partner Center.");
-                        return exitCode;
+                        var capture = new PackageUploaderCaptureSpecification(_logger);
+                        var exitCode = await _processExecutor.ExecuteAsync(
+                            new ProcessSpecification
+                            {
+                                FilePath = await _pathResolver.ResolveBinaryPath("packageuploadercmd"),
+                                Arguments =
+                                [
+                                    "UploadXvcPackage",
+                                    "-a",
+                                    "AppSecret",
+                                    "-s",
+                                    clientSecret,
+                                    "-c",
+                                    operationConfigFilePath,
+                                ]
+                            },
+                            capture,
+                            cancellationToken);
+                        if (exitCode != 0)
+                        {
+                            if (capture.NeedsRetry)
+                            {
+                                _logger.LogWarning("Retrying due to intermittent 404 error from Partner Center...");
+                                continue;
+                            }
+
+                            _logger.LogError($"Failed to upload '{package.Platform}' package to Partner Center.");
+                            return exitCode;
+                        }
+                        break;
                     }
+                    while (true);
                 }
                 finally
                 {
@@ -321,28 +384,40 @@
                         cancellationToken);
 
                     _logger.LogInformation($"Publishing packages to '{config.PublishToSandbox}' sandbox...");
-                    var exitCode = await _processExecutor.ExecuteAsync(
-                        new ProcessSpecification
-                        {
-                            FilePath = await _pathResolver.ResolveBinaryPath("packageuploadercmd"),
-                            Arguments =
-                            [
-                                "PublishPackages",
-                                "-a",
-                                "AppSecret",
-                                "-s",
-                                clientSecret,
-                                "-c",
-                                operationConfigFilePath,
-                            ]
-                        },
-                        CaptureSpecification.Passthrough,
-                        cancellationToken);
-                    if (exitCode != 0)
+                    do
                     {
-                        _logger.LogError($"Failed to publish packages in Partner Center to '{config.PublishToSandbox}' sandbox.");
-                        return exitCode;
+                        var capture = new PackageUploaderCaptureSpecification(_logger);
+                        var exitCode = await _processExecutor.ExecuteAsync(
+                            new ProcessSpecification
+                            {
+                                FilePath = await _pathResolver.ResolveBinaryPath("packageuploadercmd"),
+                                Arguments =
+                                [
+                                    "PublishPackages",
+                                    "-a",
+                                    "AppSecret",
+                                    "-s",
+                                    clientSecret,
+                                    "-c",
+                                    operationConfigFilePath,
+                                ]
+                            },
+                            capture,
+                            cancellationToken);
+                        if (exitCode != 0)
+                        {
+                            if (capture.NeedsRetry)
+                            {
+                                _logger.LogWarning("Retrying due to intermittent 404 error from Partner Center...");
+                                continue;
+                            }
+
+                            _logger.LogError($"Failed to publish packages in Partner Center to '{config.PublishToSandbox}' sandbox.");
+                            return exitCode;
+                        }
+                        break;
                     }
+                    while (true);
                 }
                 finally
                 {
