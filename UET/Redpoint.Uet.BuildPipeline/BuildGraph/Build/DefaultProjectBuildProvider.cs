@@ -56,9 +56,39 @@
 
             public required string CookPlatform { get; init; }
 
-            public required bool CookVersioned { get; init; }
+            public required CookSettings CookSettings { get; init; }
+        }
 
-            public required bool CreateReleaseVersion { get; init; }
+        private record struct CookSettings(bool CookVersioned, bool CreateReleaseVersion, bool ValidateAssets)
+        {
+            public string GetCookName()
+            {
+                return $"Cook {(CookVersioned ? "Versioned" : "Unversioned")} {(CreateReleaseVersion ? "Released" : "Unreleased")} {(ValidateAssets ? "Validated" : "Unvalidated")}";
+            }
+
+            public string GetCookArguments()
+            {
+                var arguments = new List<string>();
+                if (CreateReleaseVersion)
+                {
+                    arguments.Add("-CreateReleaseVersion=\"$(ReleaseVersion)\"");
+                }
+                if (ValidateAssets)
+                {
+                    arguments.Add("-RunAssetValidation");
+                    arguments.Add("-RunMapValidation");
+                    arguments.Add("-ValidationErrorsAreFatal");
+                }
+                if (System.Environment.GetEnvironmentVariable("UET_DISABLE_INCREMENTAL_COOK") != "1")
+                {
+                    arguments.Add($"-cookincremental");
+                }
+                if (System.Environment.GetEnvironmentVariable("UET_DISABLE_MULTIPROCESS_COOK") != "1")
+                {
+                    arguments.Add($"-cookprocesscount={Math.Clamp(Math.Floor(System.Environment.ProcessorCount / 6.0), 1, 12)}");
+                }
+                return string.Join(" ", arguments);
+            }
         }
 
         public async Task WriteBuildGraphNodesAsync(
@@ -356,8 +386,10 @@
                                     TargetPlatform = platform.Platform,
                                     CookFlavor = cookFlavor,
                                     CookPlatform = cookPlatform,
-                                    CookVersioned = vector.ProjectPackaging?.CookVersioned ?? true,
-                                    CreateReleaseVersion = vector.ProjectPackaging?.CreateReleaseVersion ?? true,
+                                    CookSettings = new CookSettings(
+                                        CookVersioned: vector.ProjectPackaging?.CookVersioned ?? true,
+                                        CreateReleaseVersion: vector.ProjectPackaging?.CreateReleaseVersion ?? true,
+                                        ValidateAssets: vector.ProjectPackaging?.ValidateAssets ?? false),
                                 });
                             }
                         }
@@ -366,9 +398,9 @@
                     if (context.IsLocalBuild && System.Environment.GetEnvironmentVariable("UET_ALWAYS_USE_DISTRIBUTED_COOK") != "1")
                     {
                         // Merge all cook tasks into a single job, so that we eliminate the overhead of initializing the Unreal Editor every time.
-                        foreach (var t in cookMappings.Values.GroupBy(x => (x.CookVersioned, x.CreateReleaseVersion)))
+                        foreach (var t in cookMappings.Values.GroupBy(x => x.CookSettings))
                         {
-                            var name = $"Cook {(t.Key.CookVersioned ? "Versioned" : "Unversioned")} {(t.Key.CreateReleaseVersion ? "Released" : "Unreleased")}";
+                            var name = t.Key.GetCookName();
                             await writer.WriteAgentNodeAsync(
                                 new AgentNodeElementProperties
                                 {
@@ -388,9 +420,7 @@
                                             Platform = string.Join("+", t.Select(x => x.CookPlatform)),
                                             Tag = "#AllCookedContent",
                                             Versioned = t.Key.CookVersioned ? "true" : "false",
-                                            Arguments = t.Key.CreateReleaseVersion
-                                                ? "-CreateReleaseVersion=\"$(ReleaseVersion)\""
-                                                : ""
+                                            Arguments = t.Key.GetCookArguments(),
                                         });
 
                                     // @note: Local builds aren't expected to use UET_ZEN_PUBLISH_HOST, so we don't handle that here. If UE's cooking system
@@ -440,10 +470,8 @@
                                             Project = "$(UProjectPath)",
                                             Platform = cookVariant.CookPlatform,
                                             Tag = cookVariant.ProducesTag,
-                                            Versioned = cookVariant.CookVersioned ? "true" : "false",
-                                            Arguments = cookVariant.CreateReleaseVersion
-                                                ? "-CreateReleaseVersion=\"$(ReleaseVersion)\""
-                                                : ""
+                                            Versioned = cookVariant.CookSettings.CookVersioned ? "true" : "false",
+                                            Arguments = cookVariant.CookSettings.GetCookArguments(),
                                         });
 
                                     await writer.WriteDoAsync(

@@ -48,5 +48,11 @@
         /// </summary>
         [JsonPropertyName("WriteReleaseVersionToConfig"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public bool? WriteReleaseVersionToConfig { get; set; }
+
+        /// <summary>
+        /// If set to true, assets and maps will be validated during the cook, and the cook will fail if any asset or map fails validation. Defaults to false.
+        /// </summary>
+        [JsonPropertyName("ValidateAssets"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public bool? ValidateAssets { get; set; }
     }
 }
