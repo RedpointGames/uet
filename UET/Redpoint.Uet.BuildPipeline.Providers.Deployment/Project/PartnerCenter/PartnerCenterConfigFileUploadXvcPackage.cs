@@ -1,11 +1,11 @@
-﻿namespace Redpoint.Uet.BuildPipeline.Providers.Deployment.Project.GooglePlay
+﻿namespace Redpoint.Uet.BuildPipeline.Providers.Deployment.Project.PartnerCenter
 {
     using System.Text.Json.Serialization;
 
     internal class PartnerCenterConfigFileUploadXvcPackage
     {
-        [JsonPropertyName("operationName"), JsonRequired]
-        public required string OperationName { get; set; }
+        [JsonPropertyName("operationName")]
+        public string OperationName { get; } = "UploadXvcPackage";
 
         [JsonPropertyName("aadAuthInfo"), JsonRequired]
         public required PartnerCenterAadAuthInfo AadAuthInfo { get; set; }

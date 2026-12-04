@@ -27,6 +27,7 @@
         private readonly ISimpleDownloadProgress _simpleDownloadProgress;
         private readonly IPackageManager _packageManager;
         private readonly IPathResolver _pathResolver;
+        private readonly IServiceProvider _serviceProvider;
         private readonly IGlobalMutexReservationManager _globalMutexReservationManager;
         private readonly IGlobalArgsProvider? _globalArgsProvider;
 
@@ -37,6 +38,7 @@
             IPackageManager packageManager,
             IReservationManagerFactory reservationManagerFactory,
             IPathResolver pathResolver,
+            IServiceProvider serviceProvider,
             IGlobalArgsProvider? globalArgsProvider = null)
         {
             _logger = logger;
@@ -44,6 +46,7 @@
             _simpleDownloadProgress = simpleDownloadProgress;
             _packageManager = packageManager;
             _pathResolver = pathResolver;
+            _serviceProvider = serviceProvider;
             _globalMutexReservationManager = reservationManagerFactory.CreateGlobalMutexReservationManager();
             _globalArgsProvider = globalArgsProvider;
         }
@@ -127,45 +130,6 @@
             }
         }
 
-        private class PackageUploaderCaptureSpecification : ICaptureSpecification
-        {
-            private ILogger<PartnerCenterProjectDeploymentProvider> _logger;
-
-            public PackageUploaderCaptureSpecification(ILogger<PartnerCenterProjectDeploymentProvider> logger)
-            {
-                _logger = logger;
-            }
-
-            public bool NeedsRetry { get; set; }
-
-            public bool InterceptStandardInput => false;
-
-            public bool InterceptStandardOutput => true;
-
-            public bool InterceptStandardError => false;
-
-            public void OnReceiveStandardError(string data)
-            {
-                throw new NotImplementedException();
-            }
-
-            public void OnReceiveStandardOutput(string data)
-            {
-                // Handle random 404 errors from the Partner Center API by retrying operations.
-                if (data.Contains("404 (Not Found)", StringComparison.OrdinalIgnoreCase))
-                {
-                    NeedsRetry = true;
-                }
-
-                _logger.LogInformation(data);
-            }
-
-            public string? OnRequestStandardInputAtStartup()
-            {
-                throw new NotImplementedException();
-            }
-        }
-
         public async Task<int> ExecuteBuildGraphNodeAsync(
             object configUnknown,
             Dictionary<string, string> runtimeSettings,
@@ -194,235 +158,122 @@
                 return 1;
             }
 
+            var partnerCenterApi = PartnerCenterApi.Create(
+                _serviceProvider,
+                tenantId,
+                clientId,
+                clientSecret);
+
+            try
             {
-                var operationConfig = new PartnerCenterConfigFileRemovePackages
+                var platformsToUpload = config.Packages.Select(x => x.Platform).ToHashSet();
+
+                if (config.PlatformMappings.Length == 0)
                 {
-                    OperationName = "RemovePackages",
-                    AadAuthInfo = new PartnerCenterAadAuthInfo
-                    {
-                        TenantId = tenantId,
-                        ClientId = clientId,
-                    },
-                    BigId = config.ProductId,
-                    BranchFriendlyName = config.BranchDisplayName,
-                    PackageFileName = "*",
-                };
-                var operationConfigFilePath = Path.GetTempFileName();
-                try
-                {
-                    await File.WriteAllTextAsync(
-                        operationConfigFilePath,
-                        JsonSerializer.Serialize(operationConfig, DeploymentProviderSourceGenerationContext.Default.PartnerCenterConfigFileRemovePackages),
+                    // Remove all existing packages since we have no platform mappings to detect more specific conflicts.
+                    await partnerCenterApi.RemovePackages(
+                        config.ProductId,
+                        config.BranchDisplayName,
+                        "*",
                         cancellationToken);
-
-                    _logger.LogInformation($"Removing existing draft packages from '{config.PublishToSandbox}' sandbox...");
-                    do
-                    {
-                        var capture = new PackageUploaderCaptureSpecification(_logger);
-                        var exitCode = await _processExecutor.ExecuteAsync(
-                            new ProcessSpecification
-                            {
-                                FilePath = await _pathResolver.ResolveBinaryPath("packageuploadercmd"),
-                                Arguments =
-                                [
-                                    "RemovePackages",
-                                    "-a",
-                                    "AppSecret",
-                                    "-s",
-                                    clientSecret,
-                                    "-c",
-                                    operationConfigFilePath,
-                                ]
-                            },
-                            capture,
-                            cancellationToken);
-                        if (exitCode != 0)
-                        {
-                            if (capture.NeedsRetry)
-                            {
-                                _logger.LogWarning("Retrying due to intermittent 404 error from Partner Center...");
-                                continue;
-                            }
-
-                            _logger.LogError($"Failed to remove existing draft packages in Partner Center for '{config.PublishToSandbox}' sandbox.");
-                            return exitCode;
-                        }
-                        break;
-                    }
-                    while (true);
                 }
-                finally
+                else
                 {
-                    File.Delete(operationConfigFilePath);
+                    // Remove any existing packages that are in draft that will conflict with packages we're about to upload.
+                    var existingPackages = await partnerCenterApi.GetPackages(config.ProductId, config.BranchDisplayName, cancellationToken);
+                    foreach (var existingPackage in existingPackages)
+                    {
+                        var xvcTargetPlatform = existingPackage.XvcTargetPlatform ?? string.Empty;
+                        var fileName = existingPackage.FileName ?? string.Empty;
+
+                        var detectedPlatform = string.Empty;
+                        foreach (var platformMapping in config.PlatformMappings)
+                        {
+                            var matchedOnXvcTargetPlatform = xvcTargetPlatform == platformMapping.XvcTargetPlatform;
+                            var matchedOnFileName =
+                                platformMapping.FileNameContains.Any(x => fileName.Contains(x, StringComparison.OrdinalIgnoreCase)) &&
+                                platformMapping.FileNameNotContains.All(x => !fileName.Contains(x, StringComparison.OrdinalIgnoreCase));
+                            if (matchedOnXvcTargetPlatform || matchedOnFileName)
+                            {
+                                detectedPlatform = platformMapping.Platform;
+                                break;
+                            }
+                        }
+
+                        if (platformsToUpload.Contains(detectedPlatform))
+                        {
+                            // This existing package is the same platform as one we're about to upload, remove it.
+                            await partnerCenterApi.RemovePackages(
+                                config.ProductId,
+                                config.BranchDisplayName,
+                                fileName,
+                                cancellationToken);
+                        }
+                    }
+                }
+
+                // Upload our new packages.
+                foreach (var package in config.Packages)
+                {
+                    var stagedPath =
+                        package.Platform == "Win64"
+                        ? Path.Combine(runtimeSettings["ProjectRoot"], "Releases", releaseVersion, "Windows", "MSGameStore", package.Configuration)
+                        : Path.Combine(runtimeSettings["ProjectRoot"], "Releases", releaseVersion, package.Platform, package.Configuration);
+                    if (!Directory.Exists(stagedPath))
+                    {
+                        _logger.LogError($"Expected directory '{stagedPath}' to exist after build.");
+                        return 1;
+                    }
+                    var packageExtension = package.Platform.Contains("Win", StringComparison.Ordinal) ? "msixvc" : "xvc";
+                    var packageFilePath = Directory.GetFiles(stagedPath, $"*.{packageExtension}").FirstOrDefault();
+                    var ekbFilePath = Directory.GetFiles(stagedPath, "*.ekb").FirstOrDefault();
+                    var subValFilePath = Directory.GetFiles(stagedPath, "Validator_*.xml").FirstOrDefault();
+                    var symbolsFilePath = Directory.GetFiles(stagedPath, "*.zip").FirstOrDefault();
+                    var discLayoutFilePath = Directory.GetFiles(stagedPath, "layout_*.xml").FirstOrDefault();
+                    if (packageFilePath == null)
+                    {
+                        _logger.LogError($"Could not find *.{packageExtension} file for upload within '{stagedPath}'.");
+                        return 1;
+                    }
+                    if (ekbFilePath == null)
+                    {
+                        _logger.LogError($"Could not find *.ekb file for upload within '{stagedPath}'.");
+                        return 1;
+                    }
+                    if (subValFilePath == null)
+                    {
+                        _logger.LogError($"Could not find Validator_*.xml file for upload within '{stagedPath}'.");
+                        return 1;
+                    }
+
+                    await partnerCenterApi.UploadXvcPackage(
+                        config.ProductId,
+                        config.BranchDisplayName,
+                        packageFilePath,
+                        new PartnerCenterGameAssets
+                        {
+                            EkbFilePath = ekbFilePath,
+                            SubValFilePath = subValFilePath,
+                            SymbolsFilePath = symbolsFilePath,
+                            DiscLayoutFilePath = discLayoutFilePath,
+                            SodbFilePath = null,
+                        },
+                        cancellationToken);
+                }
+
+                // Publish if requested.
+                if (!string.IsNullOrWhiteSpace(config.PublishToSandbox))
+                {
+                    await partnerCenterApi.PublishPackages(
+                        config.ProductId,
+                        config.BranchDisplayName,
+                        config.PublishToSandbox,
+                        cancellationToken);
                 }
             }
-
-            foreach (var package in config.Packages)
+            catch (PartnerCenterException)
             {
-                var stagedPath =
-                    package.Platform == "Win64"
-                    ? Path.Combine(runtimeSettings["ProjectRoot"], "Releases", releaseVersion, "Windows", "MSGameStore", package.Configuration)
-                    : Path.Combine(runtimeSettings["ProjectRoot"], "Releases", releaseVersion, package.Platform, package.Configuration);
-                if (!Directory.Exists(stagedPath))
-                {
-                    _logger.LogError($"Expected directory '{stagedPath}' to exist after build.");
-                    return 1;
-                }
-                var packageExtension = package.Platform.Contains("Win", StringComparison.Ordinal) ? "msixvc" : "xvc";
-                var packageFilePath = Directory.GetFiles(stagedPath, $"*.{packageExtension}").FirstOrDefault();
-                var ekbFilePath = Directory.GetFiles(stagedPath, "*.ekb").FirstOrDefault();
-                var subValFilePath = Directory.GetFiles(stagedPath, "Validator_*.xml").FirstOrDefault();
-                var symbolsFilePath = Directory.GetFiles(stagedPath, "*.zip").FirstOrDefault();
-                var discLayoutFilePath = Directory.GetFiles(stagedPath, "layout_*.xml").FirstOrDefault();
-                if (packageFilePath == null)
-                {
-                    _logger.LogError($"Could not find *.{packageExtension} file for upload within '{stagedPath}'.");
-                    return 1;
-                }
-                if (ekbFilePath == null)
-                {
-                    _logger.LogError($"Could not find *.ekb file for upload within '{stagedPath}'.");
-                    return 1;
-                }
-                if (subValFilePath == null)
-                {
-                    _logger.LogError($"Could not find Validator_*.xml file for upload within '{stagedPath}'.");
-                    return 1;
-                }
-
-                var operationConfig = new PartnerCenterConfigFileUploadXvcPackage
-                {
-                    OperationName = "UploadXvcPackage",
-                    AadAuthInfo = new PartnerCenterAadAuthInfo
-                    {
-                        TenantId = tenantId,
-                        ClientId = clientId,
-                    },
-                    BigId = config.ProductId,
-                    BranchFriendlyName = config.BranchDisplayName,
-                    DeltaUpload = true,
-                    PackageFilePath = packageFilePath,
-                    GameAssets = new PartnerCenterGameAssets
-                    {
-                        EkbFilePath = ekbFilePath,
-                        SubValFilePath = subValFilePath,
-                        SymbolsFilePath = symbolsFilePath,
-                        DiscLayoutFilePath = discLayoutFilePath,
-                        SodbFilePath = null,
-                    }
-                };
-                var operationConfigFilePath = Path.GetTempFileName();
-                try
-                {
-                    await File.WriteAllTextAsync(
-                        operationConfigFilePath,
-                        JsonSerializer.Serialize(operationConfig, DeploymentProviderSourceGenerationContext.Default.PartnerCenterConfigFileUploadXvcPackage),
-                        cancellationToken);
-
-                    _logger.LogInformation($"Uploading '{package.Platform}' package to Partner Center branch '{config.BranchDisplayName}'...");
-                    do
-                    {
-                        var capture = new PackageUploaderCaptureSpecification(_logger);
-                        var exitCode = await _processExecutor.ExecuteAsync(
-                            new ProcessSpecification
-                            {
-                                FilePath = await _pathResolver.ResolveBinaryPath("packageuploadercmd"),
-                                Arguments =
-                                [
-                                    "UploadXvcPackage",
-                                    "-a",
-                                    "AppSecret",
-                                    "-s",
-                                    clientSecret,
-                                    "-c",
-                                    operationConfigFilePath,
-                                ]
-                            },
-                            capture,
-                            cancellationToken);
-                        if (exitCode != 0)
-                        {
-                            if (capture.NeedsRetry)
-                            {
-                                _logger.LogWarning("Retrying due to intermittent 404 error from Partner Center...");
-                                continue;
-                            }
-
-                            _logger.LogError($"Failed to upload '{package.Platform}' package to Partner Center.");
-                            return exitCode;
-                        }
-                        break;
-                    }
-                    while (true);
-                }
-                finally
-                {
-                    File.Delete(operationConfigFilePath);
-                }
-            }
-
-            if (!string.IsNullOrWhiteSpace(config.PublishToSandbox))
-            {
-                var operationConfig = new PartnerCenterConfigFilePublishPackages
-                {
-                    OperationName = "PublishPackages",
-                    AadAuthInfo = new PartnerCenterAadAuthInfo
-                    {
-                        TenantId = tenantId,
-                        ClientId = clientId,
-                    },
-                    BigId = config.ProductId,
-                    BranchFriendlyName = config.BranchDisplayName,
-                    DestinationSandboxName = config.PublishToSandbox
-                };
-                var operationConfigFilePath = Path.GetTempFileName();
-                try
-                {
-                    await File.WriteAllTextAsync(
-                        operationConfigFilePath,
-                        JsonSerializer.Serialize(operationConfig, DeploymentProviderSourceGenerationContext.Default.PartnerCenterConfigFilePublishPackages),
-                        cancellationToken);
-
-                    _logger.LogInformation($"Publishing packages to '{config.PublishToSandbox}' sandbox...");
-                    do
-                    {
-                        var capture = new PackageUploaderCaptureSpecification(_logger);
-                        var exitCode = await _processExecutor.ExecuteAsync(
-                            new ProcessSpecification
-                            {
-                                FilePath = await _pathResolver.ResolveBinaryPath("packageuploadercmd"),
-                                Arguments =
-                                [
-                                    "PublishPackages",
-                                    "-a",
-                                    "AppSecret",
-                                    "-s",
-                                    clientSecret,
-                                    "-c",
-                                    operationConfigFilePath,
-                                ]
-                            },
-                            capture,
-                            cancellationToken);
-                        if (exitCode != 0)
-                        {
-                            if (capture.NeedsRetry)
-                            {
-                                _logger.LogWarning("Retrying due to intermittent 404 error from Partner Center...");
-                                continue;
-                            }
-
-                            _logger.LogError($"Failed to publish packages in Partner Center to '{config.PublishToSandbox}' sandbox.");
-                            return exitCode;
-                        }
-                        break;
-                    }
-                    while (true);
-                }
-                finally
-                {
-                    File.Delete(operationConfigFilePath);
-                }
+                return 1;
             }
 
             return 0;

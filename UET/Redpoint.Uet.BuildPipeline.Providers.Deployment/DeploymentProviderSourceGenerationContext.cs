@@ -23,6 +23,8 @@
     [JsonSerializable(typeof(PartnerCenterConfigFileUploadXvcPackage))]
     [JsonSerializable(typeof(PartnerCenterConfigFilePublishPackages))]
     [JsonSerializable(typeof(PartnerCenterConfigFileRemovePackages))]
+    [JsonSerializable(typeof(PartnerCenterConfigFileGetPackages))]
+    [JsonSerializable(typeof(PartnerCenterConfigFileGetPackagesResponse[]))]
     internal sealed partial class DeploymentProviderSourceGenerationContext : JsonSerializerContext
     {
         public static DeploymentProviderSourceGenerationContext WithStringEnum { get; } = new DeploymentProviderSourceGenerationContext(new JsonSerializerOptions

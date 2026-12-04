@@ -31,5 +31,11 @@
         /// </summary>
         [JsonPropertyName("Packages"), JsonRequired]
         public BuildConfigProjectDeploymentPackage[] Packages { get; set; } = [];
+
+        /// <summary>
+        /// A list of additional platform mappings to detect the Unreal Engine platform name from Partner Center 'xvcTargetPlatform' and 'fileName' fields.
+        /// </summary>
+        [JsonPropertyName("PlatformMappings")]
+        public BuildConfigProjectDeploymentPartnerCenterPlatformMapping[] PlatformMappings { get; set; } = [];
     }
 }
