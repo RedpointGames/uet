@@ -1,4 +1,4 @@
-﻿namespace Redpoint.Uet.BuildPipeline.Providers.Deployment.Project.GooglePlay
+﻿namespace Redpoint.Uet.BuildPipeline.Providers.Deployment.Project.PartnerCenter
 {
     using System.Text.Json.Serialization;
 
