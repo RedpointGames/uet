@@ -1,5 +1,6 @@
 ﻿namespace Redpoint.Uet.BuildPipeline.BuildGraph.Build
 {
+    using Microsoft.Extensions.Logging;
     using Redpoint.Uet.BuildGraph;
     using Redpoint.Uet.BuildPipeline.BuildGraph.Compile;
     using Redpoint.Uet.Configuration;
@@ -10,11 +11,14 @@
     internal class DefaultProjectBuildProvider : IProjectBuildProvider
     {
         private readonly IBuildGraphCompileGraphNodesGenerator _buildGraphCompileGraphNodesGenerator;
+        private readonly ILogger<DefaultProjectBuildProvider> _logger;
 
         public DefaultProjectBuildProvider(
-            IBuildGraphCompileGraphNodesGenerator buildGraphCompileGraphNodesGenerator)
+            IBuildGraphCompileGraphNodesGenerator buildGraphCompileGraphNodesGenerator,
+            ILogger<DefaultProjectBuildProvider> logger)
         {
             _buildGraphCompileGraphNodesGenerator = buildGraphCompileGraphNodesGenerator;
+            _logger = logger;
         }
 
         private static IEnumerable<string> NormalizePlatforms(IEnumerable<string> input)
@@ -379,7 +383,7 @@
                                     continue;
                                 }
 
-                                cookMappings.Add(cookPlatform, new CookVariant
+                                var newCookVariant = new CookVariant
                                 {
                                     ProducesTag = "#" + cookVariant,
                                     TargetType = targetType,
@@ -390,7 +394,18 @@
                                         CookVersioned: vector.ProjectPackaging?.CookVersioned ?? true,
                                         CreateReleaseVersion: vector.ProjectPackaging?.CreateReleaseVersion ?? true,
                                         ValidateAssets: vector.ProjectPackaging?.ValidateAssets ?? false),
-                                });
+                                };
+                                if (cookMappings.TryGetValue(cookPlatform, out var existingCookVariant))
+                                {
+                                    if (existingCookVariant != newCookVariant)
+                                    {
+                                        _logger.LogWarning($"Multiple build targets for '{platform.Platform}' contain different cook settings for the same cook flavor, which is not supported. Only the first discovered cook settings for this platform will be used.");
+                                    }
+                                }
+                                else
+                                {
+                                    cookMappings.Add(cookPlatform, newCookVariant);
+                                }
                             }
                         }
                     }
