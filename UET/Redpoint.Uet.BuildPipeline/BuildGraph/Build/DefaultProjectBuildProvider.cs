@@ -377,7 +377,9 @@
 
                                 var targetType = TargetTypeToString(vector.Type);
 
-                                var cookVariant = $"{targetType}CookedContent_{platform.Platform}_{cookFlavor}";
+                                var targetPlatform = NormalizePlatforms([platform.Platform]).First();
+
+                                var cookVariant = $"{targetType}CookedContent_{targetPlatform}_{cookFlavor}";
                                 if (cookVariantsGenerated.Contains(cookVariant))
                                 {
                                     continue;
@@ -387,7 +389,7 @@
                                 {
                                     ProducesTag = "#" + cookVariant,
                                     TargetType = targetType,
-                                    TargetPlatform = platform.Platform,
+                                    TargetPlatform = targetPlatform,
                                     CookFlavor = cookFlavor,
                                     CookPlatform = cookPlatform,
                                     CookSettings = new CookSettings(
@@ -395,7 +397,7 @@
                                         CreateReleaseVersion: vector.ProjectPackaging?.CreateReleaseVersion ?? true,
                                         ValidateAssets: vector.ProjectPackaging?.ValidateAssets ?? false),
                                 };
-                                if (cookMappings.TryGetValue(cookPlatform, out var existingCookVariant))
+                                if (cookMappings.TryGetValue(cookVariant, out var existingCookVariant))
                                 {
                                     if (existingCookVariant != newCookVariant)
                                     {
@@ -404,7 +406,7 @@
                                 }
                                 else
                                 {
-                                    cookMappings.Add(cookPlatform, newCookVariant);
+                                    cookMappings.Add(cookVariant, newCookVariant);
                                 }
                             }
                         }
