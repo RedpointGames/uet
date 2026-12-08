@@ -108,6 +108,7 @@
                     builder.AddCommand<OpenFirewallPortCommand>();
                     builder.AddCommand<FixPathCommand>();
                     builder.AddCommand<CheckSlowDriveCommand>();
+                    builder.AddCommand<VsExtendCommand>();
 
                     var command = new Command("internal", "Internal commands used by UET when it needs to call back into itself.");
                     command.IsHidden = true;
