@@ -2,22 +2,23 @@
 	<Import Project="$(MSBuildThisFileDirectory)Lib/Framework.Build.props" Condition="'$(RedpointIsFrameworkImported)' != 'true'" />
 	<PropertyGroup>
 		<ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
-		<MicrosoftPackageVersion>10.0.13</MicrosoftPackageVersion>
-		<SentryPackageVersion>6.12.1</SentryPackageVersion>
-		<XunitPackageVersion>3.2.2</XunitPackageVersion>
+		<MicrosoftPackageVersion>10.0.16</MicrosoftPackageVersion>
+		<SentryPackageVersion>7.1.0</SentryPackageVersion>
+		<XunitPackageVersion>4.0.4</XunitPackageVersion>
 		<!-- If this changes, it will change the minimum version of Visual Studio the analyzers will work with. -->
 		<MicrosoftAnalyzersVersion>5.3.0</MicrosoftAnalyzersVersion>
 		<MicrosoftTestingAnalyzersVersion>1.1.4</MicrosoftTestingAnalyzersVersion>
-		<AspNetCoreWebUtilitiesVersion>2.3.14</AspNetCoreWebUtilitiesVersion>
+		<AspNetCoreWebUtilitiesVersion>2.3.15</AspNetCoreWebUtilitiesVersion>
 	</PropertyGroup>
 	<ItemGroup>
 		<!-- System libraries whose version is tied with framework version -->
-		<PackageVersion Include="AWSSDK.S3" Version="4.0.104.6" />
+		<PackageVersion Include="AWSSDK.S3" Version="4.1.4.4" />
 		<PackageVersion Include="Cronos" Version="0.13.0" />
-		<PackageVersion Include="Lib.Harmony" Version="2.4.2" />
+		<PackageVersion Include="Lib.Harmony" Version="2.4.3" />
 		<PackageVersion Include="Microsoft.AspNetCore.Server.Kestrel" Version="$(AspNetCoreWebUtilitiesVersion)" />
 		<PackageVersion Include="Microsoft.AspNetCore.WebSockets" Version="$(AspNetCoreWebUtilitiesVersion)" />
 		<PackageVersion Include="Microsoft.AspNetCore.WebUtilities" Version="$(AspNetCoreWebUtilitiesVersion)" />
+		<PackageVersion Include="Microsoft.Bcl.Cryptography" Version="$(MicrosoftPackageVersion)" />
 		<PackageVersion Include="Microsoft.Data.Sqlite.Core" Version="$(MicrosoftPackageVersion)" />
 		<PackageVersion Include="Microsoft.Dism" Version="6.1.0" />
 		<PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="$(MicrosoftPackageVersion)" />
@@ -35,12 +36,13 @@
 		<PackageVersion Include="Mono.Posix.NETStandard" Version="1.0.0" />
 		<PackageVersion Include="NSec.Cryptography" Version="26.4.0" />
 		<PackageVersion Include="OpenTelemetry.Exporter.Prometheus.HttpListener" Version="1.15.3-beta.1" />
-		<PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.17.0" />
+		<PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.22.0" />
 		<PackageVersion Include="SourceGear.sqlite3" Version="3.53.3" />
 		<PackageVersion Include="SQLitePCLRaw.provider.dynamic_cdecl" Version="3.0.2" />
-		<PackageVersion Include="SQLitePCLRaw.provider.e_sqlite3" Version="3.0.3" />
+		<PackageVersion Include="SQLitePCLRaw.provider.e_sqlite3" Version="3.0.5" />
 		<PackageVersion Include="System.Diagnostics.DiagnosticSource" Version="10.0.0" />
 		<PackageVersion Include="System.Diagnostics.EventLog" Version="$(MicrosoftPackageVersion)" />
+		<PackageVersion Include="System.Security.Cryptography.Pkcs" Version="$(MicrosoftPackageVersion)" />
 		<!-- Redpoint native libraries -->
 		<PackageVersion Include="Redpoint.AutoDiscovery.Win32" Version="2024.1358.192" />
 		<PackageVersion Include="Redpoint.AutoDiscovery.Win64" Version="2024.1358.192" />
@@ -49,16 +51,16 @@
 		<!-- LINQ async support for older frameworks -->
 		<PackageVersion Include="System.Linq.Async" Version="7.0.1" />
 		<!-- gRPC -->
-		<PackageVersion Include="Google.Protobuf" Version="3.36.2" />
-		<PackageVersion Include="Grpc.Net.Client" Version="2.84.0" />
-		<PackageVersion Include="Grpc.Tools" Version="2.84.0" />
+		<PackageVersion Include="Google.Protobuf" Version="3.37.0" />
+		<PackageVersion Include="Grpc.Net.Client" Version="2.85.0" />
+		<PackageVersion Include="Grpc.Tools" Version="2.86.0" />
 		<!-- Google Cloud for Cloud Framework -->
-		<PackageVersion Include="Google.Cloud.Datastore.V1" Version="5.2.0" />
+		<PackageVersion Include="Google.Cloud.Datastore.V1" Version="5.4.0" />
 		<PackageVersion Include="Google.Cloud.Monitoring.V3" Version="3.16.0" />
-		<PackageVersion Include="Google.Cloud.PubSub.V1" Version="3.38.0" />
-		<PackageVersion Include="Google.Cloud.SecretManager.V1" Version="2.8.0" />
+		<PackageVersion Include="Google.Cloud.PubSub.V1" Version="3.40.0" />
+		<PackageVersion Include="Google.Cloud.SecretManager.V1" Version="3.1.0" />
 		<!-- Dependencies for Cloud Framework -->
-		<PackageVersion Include="Microsoft.AspNetCore.Hosting.Abstractions" Version="2.3.13" />
+		<PackageVersion Include="Microsoft.AspNetCore.Hosting.Abstractions" Version="2.3.15" />
 		<PackageVersion Include="Microsoft.CodeAnalysis" Version="$(MicrosoftAnalyzersVersion)" />
 		<PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="$(MicrosoftAnalyzersVersion)" />
 		<PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="$(MicrosoftAnalyzersVersion)" />
@@ -71,19 +73,19 @@
 		<PackageVersion Include="Microsoft.CodeAnalysis.VisualBasic.CodeRefactoring.Testing" Version="$(MicrosoftTestingAnalyzersVersion)" />
 		<PackageVersion Include="Microsoft.CodeAnalysis.Workspaces.MSBuild" Version="$(MicrosoftAnalyzersVersion)" />
 		<PackageVersion Include="Docker.DotNet" Version="3.125.15" />
-		<PackageVersion Include="NodaTime" Version="3.3.3" />
+		<PackageVersion Include="NodaTime" Version="3.3.7" />
 		<PackageVersion Include="S2Geometry" Version="1.0.3" />
 		<PackageVersion Include="Sentry.AspNetCore" Version="$(SentryPackageVersion)" />
 		<PackageVersion Include="Sentry.Profiling" Version="$(SentryPackageVersion)" />
 		<PackageVersion Include="SharpZipLib" Version="1.4.2" />
-		<PackageVersion Include="Swashbuckle.AspNetCore" Version="10.2.3" />
+		<PackageVersion Include="Swashbuckle.AspNetCore" Version="10.3.1" />
 		<!-- Testing frameworks and libraries -->
 		<PackageVersion Include="xunit.v3" Version="$(XunitPackageVersion)" />
 		<PackageVersion Include="xunit.v3.extensibility.core" Version="$(XunitPackageVersion)" />
-		<PackageVersion Include="xunit.runner.visualstudio" Version="3.1.5" />
+		<PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
 		<PackageVersion Include="MartinCostello.Logging.XUnit.v3" Version="0.7.1" />
-		<PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.10.1" />
-		<PackageVersion Include="Microsoft.TestPlatform.ObjectModel" Version="18.11.0" />
+		<PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+		<PackageVersion Include="Microsoft.TestPlatform.ObjectModel" Version="18.13.0" />
 		<!-- Default versions for CsWin32 -->
 		<PackageVersion Include="Microsoft.Windows.CsWin32" Version="0.3.298" />
 		<PackageVersion Include="Microsoft.Windows.SDK.Win32Docs" Version="0.1.42-alpha" />
@@ -92,8 +94,8 @@
 		<!-- Other unrelated dependencies of third-party libraries -->
 		<PackageVersion Include="JetBrains.Annotations" Version="2026.2.0" />
 		<PackageVersion Include="docfx.console" Version="2.59.3" />
-		<PackageVersion Include="K4os.Compression.LZ4" Version="1.3.8" />
-		<PackageVersion Include="ZstdNet" Version="1.5.7" />
+		<PackageVersion Include="K4os.Compression.LZ4" Version="1.3.10" />
+		<PackageVersion Include="ZstdNet" Version="1.6.0" />
 		<!-- Assorted dependencies that don't fit anywhere else -->
 		<PackageVersion Include="Octokit" Version="14.0.0" />
 		<PackageVersion Include="BitFaster.Caching" Version="2.6.1" />
@@ -102,22 +104,21 @@
 		<PackageVersion Include="Sentry" Version="$(SentryPackageVersion)" />
 		<PackageVersion Include="Sentry.Extensions.Logging" Version="6.12.1" />
 		<PackageVersion Include="System.ServiceProcess.ServiceController" Version="$(MicrosoftPackageVersion)" />
-		<PackageVersion Include="KeyedSemaphores" Version="6.1.0" />
-		<PackageVersion Include="Vecc.YamlDotNet.Analyzers.StaticGenerator" Version="18.1.0" />
-		<PackageVersion Include="YamlDotNet" Version="18.1.0" />
-		<PackageVersion Include="KubernetesClient.Aot" Version="21.0.8" />
+		<PackageVersion Include="KeyedSemaphores" Version="7.0.0" />
+		<PackageVersion Include="Vecc.YamlDotNet.Analyzers.StaticGenerator" Version="18.1.1" />
+		<PackageVersion Include="YamlDotNet" Version="18.1.1" />
+		<PackageVersion Include="KubernetesClient.Aot" Version="21.0.41" />
 		<PackageVersion Include="Microsoft.DotNet.ILCompiler" Version="10.0.15" />
-		<PackageVersion Include="System.Security.Cryptography.Pkcs" Version="9.0.23" />
 		<!-- Libraries for Io build monitor -->
 		<PackageVersion Include="Microsoft.AspNetCore.SpaServices.Extensions" Version="$(MicrosoftPackageVersion)" />
 		<PackageVersion Include="Microsoft.EntityFrameworkCore" Version="$(MicrosoftPackageVersion)" />
 		<PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="$(MicrosoftPackageVersion)" />
 		<PackageVersion Include="Microsoft.EntityFrameworkCore.Tools" Version="$(MicrosoftPackageVersion)" />
 		<PackageVersion Include="Microsoft.Extensions.Diagnostics.HealthChecks" Version="$(MicrosoftPackageVersion)" />
-		<PackageVersion Include="Microsoft.IdentityModel.Tokens" Version="8.23.0" />
-		<PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
-		<PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL.NodaTime" Version="10.0.3" />
+		<PackageVersion Include="Microsoft.IdentityModel.Tokens" Version="8.25.0" />
+		<PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
+		<PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL.NodaTime" Version="10.0.4" />
 		<PackageVersion Include="System.IdentityModel.Tokens.Jwt" Version="8.23.0" />
-		<PackageVersion Include="StackExchange.Redis" Version="3.0.17" />
+		<PackageVersion Include="StackExchange.Redis" Version="3.5.0" />
 	</ItemGroup>
 </Project>

@@ -12,8 +12,8 @@
         public static RedpointTestCollectionRunner RedpointInstance { get; } = new();
 
         protected override ValueTask<RunSummary> RunTestClass(
-            XunitTestCollectionRunnerContext ctxt, 
-            IXunitTestClass? testClass, 
+            XunitTestCollectionRunnerContext ctxt,
+            IXunitTestClass? testClass,
             IReadOnlyCollection<IXunitTestCase> testCases)
         {
             Guard.ArgumentNotNull(ctxt);
@@ -34,9 +34,10 @@
                 testCases,
                 ctxt.ExplicitOption,
                 ctxt.MessageBus,
-                ctxt.TestCaseOrderer,
                 ctxt.Aggregator.Clone(),
                 ctxt.CancellationTokenSource,
+                ctxt.ParallelMode,
+                ctxt.Scheduler,
                 ctxt.CollectionFixtureMappings
             );
         }
