@@ -129,7 +129,6 @@ namespace Redpoint.CloudFramework.Startup
                     {
                         logging.AddSentry(options =>
                         {
-                            options.EnableLogs = true;
                         });
                     }
                 })

@@ -13,9 +13,8 @@
 
         protected override ValueTask<RunSummary> RunTestMethod(
             XunitTestClassRunnerContext ctxt,
-            IXunitTestMethod? testMethod, 
-            IReadOnlyCollection<IXunitTestCase> testCases,
-            object?[] constructorArguments)
+            IXunitTestMethod? testMethod,
+            IReadOnlyCollection<IXunitTestCase> testCases)
         {
             Guard.ArgumentNotNull(ctxt);
 
@@ -37,7 +36,10 @@
                 ctxt.MessageBus,
                 ctxt.Aggregator.Clone(),
                 ctxt.CancellationTokenSource,
-                constructorArguments
+                ctxt.ParallelMode,
+                ctxt.Scheduler,
+                ctxt.ConstructorArguments ?? [],
+                ctxt.ClassFixtureMappings
             );
         }
     }

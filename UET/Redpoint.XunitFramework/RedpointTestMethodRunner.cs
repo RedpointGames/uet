@@ -12,7 +12,7 @@
         public static RedpointTestMethodRunner RedpointInstance { get; } = new();
 
         protected override async ValueTask<RunSummary> RunTestCase(
-            XunitTestMethodRunnerContext ctxt, 
+            XunitTestMethodRunnerContext ctxt,
             IXunitTestCase testCase)
         {
             Guard.ArgumentNotNull(ctxt);
@@ -49,7 +49,15 @@
                 ValueTask<RunSummary> runTask;
                 if (testCase is ISelfExecutingXunitTestCase selfExecutingTestCase)
                 {
-                    runTask = selfExecutingTestCase.Run(ctxt.ExplicitOption, ctxt.MessageBus, ctxt.ConstructorArguments, ctxt.Aggregator.Clone(), ctxt.CancellationTokenSource);
+                    runTask = selfExecutingTestCase.Run(
+                        ctxt.ExplicitOption,
+                        ctxt.MessageBus,
+                        ctxt.ConstructorArguments,
+                        ctxt.Aggregator.Clone(),
+                        ctxt.CancellationTokenSource,
+                        ctxt.ParallelMode,
+                        ctxt.Scheduler,
+                        ctxt.MethodFixtureMappings);
                 }
                 else
                 {
@@ -57,9 +65,12 @@
                         testCase,
                         ctxt.MessageBus,
                         ctxt.CancellationTokenSource,
+                        ctxt.ParallelMode,
+                        ctxt.Scheduler,
                         ctxt.Aggregator.Clone(),
                         ctxt.ExplicitOption,
-                        ctxt.ConstructorArguments
+                        ctxt.ConstructorArguments,
+                        ctxt.MethodFixtureMappings
                     );
                 }
                 var result = await runTask.ConfigureAwait(false);
