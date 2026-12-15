@@ -54,7 +54,6 @@
                     {
                         builder.AddSentry(options =>
                         {
-                            options.EnableLogs = true;
                         });
                     }
 

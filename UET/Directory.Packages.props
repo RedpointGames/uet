@@ -17,7 +17,7 @@
 		<PackageVersion Include="Lib.Harmony" Version="2.4.3" />
 		<PackageVersion Include="Microsoft.AspNetCore.Server.Kestrel" Version="$(AspNetCoreWebUtilitiesVersion)" />
 		<PackageVersion Include="Microsoft.AspNetCore.WebSockets" Version="$(AspNetCoreWebUtilitiesVersion)" />
-		<PackageVersion Include="Microsoft.AspNetCore.WebUtilities" Version="$(AspNetCoreWebUtilitiesVersion)" />
+		<PackageVersion Include="Microsoft.AspNetCore.WebUtilities" Version="$(MicrosoftPackageVersion)" />
 		<PackageVersion Include="Microsoft.Bcl.Cryptography" Version="$(MicrosoftPackageVersion)" />
 		<PackageVersion Include="Microsoft.Data.Sqlite.Core" Version="$(MicrosoftPackageVersion)" />
 		<PackageVersion Include="Microsoft.Dism" Version="6.1.0" />
@@ -37,7 +37,7 @@
 		<PackageVersion Include="NSec.Cryptography" Version="26.4.0" />
 		<PackageVersion Include="OpenTelemetry.Exporter.Prometheus.HttpListener" Version="1.15.3-beta.1" />
 		<PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.22.0" />
-		<PackageVersion Include="SourceGear.sqlite3" Version="3.53.3" />
+		<PackageVersion Include="SourceGear.sqlite3" Version="3.55.0" />
 		<PackageVersion Include="SQLitePCLRaw.provider.dynamic_cdecl" Version="3.0.2" />
 		<PackageVersion Include="SQLitePCLRaw.provider.e_sqlite3" Version="3.0.5" />
 		<PackageVersion Include="System.Diagnostics.DiagnosticSource" Version="10.0.0" />
@@ -102,7 +102,7 @@
 		<PackageVersion Include="System.IO.Hashing" Version="$(MicrosoftPackageVersion)" />
 		<PackageVersion Include="Crayon" Version="2.0.69" />
 		<PackageVersion Include="Sentry" Version="$(SentryPackageVersion)" />
-		<PackageVersion Include="Sentry.Extensions.Logging" Version="6.12.1" />
+		<PackageVersion Include="Sentry.Extensions.Logging" Version="$(SentryPackageVersion)" />
 		<PackageVersion Include="System.ServiceProcess.ServiceController" Version="$(MicrosoftPackageVersion)" />
 		<PackageVersion Include="KeyedSemaphores" Version="7.0.0" />
 		<PackageVersion Include="Vecc.YamlDotNet.Analyzers.StaticGenerator" Version="18.1.1" />
@@ -118,7 +118,7 @@
 		<PackageVersion Include="Microsoft.IdentityModel.Tokens" Version="8.25.0" />
 		<PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
 		<PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL.NodaTime" Version="10.0.4" />
-		<PackageVersion Include="System.IdentityModel.Tokens.Jwt" Version="8.23.0" />
+		<PackageVersion Include="System.IdentityModel.Tokens.Jwt" Version="8.25.0" />
 		<PackageVersion Include="StackExchange.Redis" Version="3.5.0" />
 	</ItemGroup>
 </Project>
