@@ -77,13 +77,7 @@
                     logging.AddMac();
                 }
 
-                logging.AddSentry(o =>
-                {
-                    o.Dsn = "https://d5031f96b67e4274ac845c20453eb4e1@errors.redpoint.games/8";
-                    o.IsGlobalModeEnabled = false;
-                    o.SendDefaultPii = false;
-                    o.TracesSampleRate = 1.0;
-                });
+                logging.AddSentry();
 
                 if (OperatingSystem.IsWindows() && args.Contains("--service"))
                 {
