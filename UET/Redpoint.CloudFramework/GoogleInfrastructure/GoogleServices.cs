@@ -77,11 +77,15 @@
         public string ProjectId { get; set; }
 
         [SuppressMessage("Trimming", "IL2090:'this' argument does not satisfy 'DynamicallyAccessedMembersAttribute' in call to target method. The generic parameter of the source method or type does not have matching annotations.", Justification = "This method call is not trimmed.")]
-        public TType Build<TType, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.NonPublicMethods)] TBuilder>(string endpoint, IEnumerable<string> scopes) where TBuilder : ClientBuilderBase<TType>, new()
+        public TType Build<TType, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.NonPublicMethods)] TBuilder>(string endpoint, IEnumerable<string> scopes, Action<TBuilder>? extraConfiguration = null) where TBuilder : ClientBuilderBase<TType>, new()
         {
             var builder = new TBuilder();
             builder.ChannelCredentials = GetChannelCredentials(endpoint, scopes);
             builder.Endpoint = GetServiceEndpoint(endpoint, scopes);
+            if (extraConfiguration != null)
+            {
+                extraConfiguration(builder);
+            }
             var callInvoker = (CallInvoker)typeof(TBuilder)
                 .GetMethod(
                     "CreateCallInvoker",
