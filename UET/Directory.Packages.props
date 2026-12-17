@@ -76,6 +76,7 @@
 		<PackageVersion Include="NodaTime" Version="3.3.7" />
 		<PackageVersion Include="S2Geometry" Version="1.0.3" />
 		<PackageVersion Include="Sentry.AspNetCore" Version="$(SentryPackageVersion)" />
+		<PackageVersion Include="Sentry.Extensions.Hosting" Version="$(SentryPackageVersion)" />
 		<PackageVersion Include="Sentry.Profiling" Version="$(SentryPackageVersion)" />
 		<PackageVersion Include="SharpZipLib" Version="1.4.2" />
 		<PackageVersion Include="Swashbuckle.AspNetCore" Version="10.3.1" />

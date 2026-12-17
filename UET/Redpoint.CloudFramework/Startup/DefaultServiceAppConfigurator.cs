@@ -14,6 +14,7 @@ namespace Redpoint.CloudFramework.Startup
     using System.Diagnostics.CodeAnalysis;
     using Redpoint.Logging.SingleLine;
     using RDCommandLine::Microsoft.Extensions.Logging.Console;
+    using Sentry.Extensions.Hosting;
 
     internal class DefaultServiceAppConfigurator : BaseConfigurator<IServiceAppConfigurator>, IServiceAppConfigurator
     {
@@ -110,6 +111,7 @@ namespace Redpoint.CloudFramework.Startup
                 {
                     ConfigureAppConfiguration(hostingContext.HostingEnvironment, config);
                 })
+                .UseSentry()
                 .ConfigureLogging((context, logging) =>
                 {
                     logging.AddConfiguration(context.Configuration);
@@ -127,9 +129,7 @@ namespace Redpoint.CloudFramework.Startup
                     if (!string.IsNullOrWhiteSpace(context.Configuration["Sentry:Dsn"]) ||
                         !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("SENTRY_DSN")))
                     {
-                        logging.AddSentry(options =>
-                        {
-                        });
+                        logging.AddSentry();
                     }
                 })
                 .ConfigureServices((context, services) =>
