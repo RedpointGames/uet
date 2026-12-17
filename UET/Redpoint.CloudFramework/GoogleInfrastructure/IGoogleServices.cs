@@ -9,7 +9,7 @@
     {
         string ProjectId { get; }
 
-        TType Build<TType, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.NonPublicMethods)] TBuilder>(string endpoint, IEnumerable<string> scopes) where TBuilder : ClientBuilderBase<TType>, new();
+        TType Build<TType, [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.NonPublicMethods)] TBuilder>(string endpoint, IEnumerable<string> scopes, Action<TBuilder>? extraConfiguration = null) where TBuilder : ClientBuilderBase<TType>, new();
 
         ChannelCredentials? GetChannelCredentials(string endpoint, IEnumerable<string> scopes);
 
