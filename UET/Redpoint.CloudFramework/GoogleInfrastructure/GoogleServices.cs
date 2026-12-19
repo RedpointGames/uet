@@ -86,21 +86,26 @@
             {
                 extraConfiguration(builder);
             }
-            var callInvoker = (CallInvoker)typeof(TBuilder)
-                .GetMethod(
-                    "CreateCallInvoker",
-                    BindingFlags.Instance |
-                    BindingFlags.NonPublic |
-                    BindingFlags.DoNotWrapExceptions)!
-                .Invoke(builder, null)!;
             try
             {
+                var callInvoker = (CallInvoker)typeof(TBuilder)
+                    .GetMethod(
+                        "CreateCallInvoker",
+                        BindingFlags.Instance |
+                        BindingFlags.NonPublic |
+                        BindingFlags.DoNotWrapExceptions)!
+                    .Invoke(builder, null)!;
                 builder.CallInvoker = new TracingCallInvoker(callInvoker, _managedTracer);
                 // We have to set these back to defaults, because we've now instantiated the call invoker which used them.
                 builder.ChannelCredentials = null;
                 builder.Endpoint = null;
             }
             catch (NotImplementedException)
+            {
+                // This happens for PublisherClientBuilder/SubscriberClientBuilder where the builders aren't
+                // directly representing APIs and instead are higher level clients for Pub/Sub.
+            }
+            catch (TargetInvocationException ex) when (ex.InnerException is NotImplementedException)
             {
                 // This happens for PublisherClientBuilder/SubscriberClientBuilder where the builders aren't
                 // directly representing APIs and instead are higher level clients for Pub/Sub.
