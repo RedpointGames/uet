@@ -93,10 +93,18 @@
                     BindingFlags.NonPublic |
                     BindingFlags.DoNotWrapExceptions)!
                 .Invoke(builder, null)!;
-            builder.CallInvoker = new TracingCallInvoker(callInvoker, _managedTracer);
-            // We have to set these back to defaults, because we've now instantiated the call invoker which used them.
-            builder.ChannelCredentials = null;
-            builder.Endpoint = null;
+            try
+            {
+                builder.CallInvoker = new TracingCallInvoker(callInvoker, _managedTracer);
+                // We have to set these back to defaults, because we've now instantiated the call invoker which used them.
+                builder.ChannelCredentials = null;
+                builder.Endpoint = null;
+            }
+            catch (NotImplementedException)
+            {
+                // This happens for PublisherClientBuilder/SubscriberClientBuilder where the builders aren't
+                // directly representing APIs and instead are higher level clients for Pub/Sub.
+            }
             return builder.Build();
         }
 
