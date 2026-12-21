@@ -2,9 +2,16 @@
 {
     using Google.Cloud.Datastore.V1;
     using Redpoint.CloudFramework.Models;
+    using System.Diagnostics.CodeAnalysis;
 
     public static class RepositoryExtensions
     {
+        /// <summary>
+        /// Match if the key of the entity has the specified parent key as an ancestor.
+        /// </summary>
+        /// <param name="key">The key of the entity.</param>
+        /// <param name="parent">The parent key to check as the ancestor.</param>
+        /// <returns>True if the parent key is an ancestor of the key.</returns>
         public static bool HasAncestor(this UntypedKey key, UntypedKey? parent)
         {
             ArgumentNullException.ThrowIfNull(key);
@@ -17,6 +24,12 @@
             return false;
         }
 
+        /// <summary>
+        /// Match if the array property contains the target value.
+        /// </summary>
+        /// <param name="values">The string array property to query against.</param>
+        /// <param name="target">The string for the array to contain.</param>
+        /// <returns>True if the target value is in the property array.</returns>
         public static bool IsAnyString(this string[]? values, string target)
         {
             return values != null && values.Contains(target);
@@ -58,6 +71,28 @@
             }
 
             return !(value != null && target.Contains(value));
+        }
+
+        /// <summary>
+        /// Match if the array property contains the target value.
+        /// </summary>
+        /// <param name="values">The untyped key array property to query against.</param>
+        /// <param name="target">The untyped key for the array to contain.</param>
+        /// <returns>True if the target value is in the property array.</returns>
+        public static bool IsAnyKey(this UntypedKey[]? values, UntypedKey target)
+        {
+            return values != null && values.Contains(target);
+        }
+
+        /// <summary>
+        /// Match if the array property contains the target value.
+        /// </summary>
+        /// <param name="values">The typed key array property to query against.</param>
+        /// <param name="target">The typed key for the array to contain.</param>
+        /// <returns>True if the target value is in the property array.</returns>
+        public static bool IsAnyKey<[DynamicallyAccessedMembers(DynamicReferencePolicy.ModelPolicy)] T>(this Key<T>[]? values, Key<T> target) where T : class, IModel, new()
+        {
+            return values != null && values.Contains(target);
         }
     }
 }

@@ -2622,6 +2622,114 @@ namespace Redpoint.CloudFramework.Tests
         }
 
         [Fact]
+        public async Task TestQueryAnyUntypedKey()
+        {
+            var instant = SystemClock.Instance.GetCurrentInstant();
+
+            var firstModel = new TestModel
+            {
+                forTest = "TestQueryAnyUntypedKey",
+                string1 = "test",
+                number1 = 10,
+                number2 = 20,
+                timestamp = SystemClock.Instance.GetCurrentInstant(),
+            };
+            var secondModel = new TestModel
+            {
+                forTest = "TestQueryAnyUntypedKey",
+                string1 = "test",
+                number1 = 10,
+                number2 = 20,
+                timestamp = SystemClock.Instance.GetCurrentInstant(),
+            };
+
+            var layer = _env.Services.GetRequiredService<IDatastoreRepositoryLayer>();
+
+            await layer.CreateAsync(string.Empty, new[] { firstModel, secondModel }.ToAsyncEnumerable(), null, null, TestContext.Current.CancellationToken).FirstAsync(cancellationToken: TestContext.Current.CancellationToken).ConfigureAwait(true);
+
+            var model1 = new TestModel
+            {
+                forTest = "TestQueryAnyUntypedKey",
+                string1 = "test1",
+                number1 = 10,
+                number2 = 20,
+                timestamp = instant,
+                untypedKeyArray = [firstModel.Key, secondModel.Key]
+            };
+
+            await layer.CreateAsync(string.Empty, new[] { model1 }.ToAsyncEnumerable(), null, null, TestContext.Current.CancellationToken).FirstAsync(cancellationToken: TestContext.Current.CancellationToken).ConfigureAwait(true);
+
+            await DatastoreRepositoryLayerTests.HandleEventualConsistency(async () =>
+            {
+                var result = await layer.QueryAsync<TestModel>(
+                    string.Empty,
+                    x => x.timestamp == instant && x.forTest == "TestQueryAnyUntypedKey" && x.untypedKeyArray.IsAnyKey(firstModel.Key),
+                    null,
+                    1,
+                    null,
+                    null,
+                    TestContext.Current.CancellationToken).FirstOrDefaultAsync(cancellationToken: TestContext.Current.CancellationToken).ConfigureAwait(true);
+
+                Assert.NotNull(result);
+                Assert.Equal(result.Key, model1.Key);
+            }).ConfigureAwait(true);
+        }
+
+        [Fact]
+        public async Task TestQueryAnyTypedKey()
+        {
+            var instant = SystemClock.Instance.GetCurrentInstant();
+
+            var firstModel = new TestModel
+            {
+                forTest = "TestQueryAnyTypedKey",
+                string1 = "test",
+                number1 = 10,
+                number2 = 20,
+                timestamp = SystemClock.Instance.GetCurrentInstant(),
+            };
+            var secondModel = new TestModel
+            {
+                forTest = "TestQueryAnyTypedKey",
+                string1 = "test",
+                number1 = 10,
+                number2 = 20,
+                timestamp = SystemClock.Instance.GetCurrentInstant(),
+            };
+
+            var layer = _env.Services.GetRequiredService<IDatastoreRepositoryLayer>();
+
+            await layer.CreateAsync(string.Empty, new[] { firstModel, secondModel }.ToAsyncEnumerable(), null, null, TestContext.Current.CancellationToken).FirstAsync(cancellationToken: TestContext.Current.CancellationToken).ConfigureAwait(true);
+
+            var model1 = new TestModel
+            {
+                forTest = "TestQueryAnyTypedKey",
+                string1 = "test1",
+                number1 = 10,
+                number2 = 20,
+                timestamp = instant,
+                keyArray = [firstModel.Key, secondModel.Key]
+            };
+
+            await layer.CreateAsync(string.Empty, new[] { model1 }.ToAsyncEnumerable(), null, null, TestContext.Current.CancellationToken).FirstAsync(cancellationToken: TestContext.Current.CancellationToken).ConfigureAwait(true);
+
+            await DatastoreRepositoryLayerTests.HandleEventualConsistency(async () =>
+            {
+                var result = await layer.QueryAsync<TestModel>(
+                    string.Empty,
+                    x => x.timestamp == instant && x.forTest == "TestQueryAnyTypedKey" && x.keyArray.IsAnyKey(firstModel.Key),
+                    null,
+                    1,
+                    null,
+                    null,
+                    TestContext.Current.CancellationToken).FirstOrDefaultAsync(cancellationToken: TestContext.Current.CancellationToken).ConfigureAwait(true);
+
+                Assert.NotNull(result);
+                Assert.Equal(result.Key, model1.Key);
+            }).ConfigureAwait(true);
+        }
+
+        [Fact]
         public async Task TestQueryOneOfString()
         {
             var instant = SystemClock.Instance.GetCurrentInstant();
