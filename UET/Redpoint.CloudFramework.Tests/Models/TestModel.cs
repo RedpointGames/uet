@@ -42,5 +42,11 @@ namespace Redpoint.CloudFramework.Tests.Models
 
         [Type(FieldType.StringArray), Indexed, Default(new string[0])]
         public string[] stringArray { get; set; } = [];
+
+        [Type(FieldType.KeyArray), Indexed]
+        public UntypedKey[]? untypedKeyArray { get; set; }
+
+        [Type(FieldType.KeyArray), Indexed]
+        public Key<TestModel>[]? keyArray { get; set; }
     }
 }

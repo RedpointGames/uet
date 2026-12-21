@@ -8,10 +8,12 @@
     using Redpoint.StringEnum;
     using System;
     using System.Collections.Generic;
+    using System.Diagnostics.CodeAnalysis;
     using System.Globalization;
     using System.Linq;
     using System.Linq.Expressions;
     using System.Reflection;
+    using System.Text;
 
     // @note: This implementation has to be completely reworked, since it doesn't use IValueConverters yet.
 
@@ -20,6 +22,77 @@
         private readonly IInstantTimestampConverter _instantTimestampConverter;
         private readonly IGlobalPrefix _globalPrefix;
         private readonly Dictionary<Type, MethodInfo> _valueConverters;
+
+        private class ExpressionConverterMethods
+        {
+            public readonly MethodInfo _hasAncestor;
+            public readonly MethodInfo _withinKilometers;
+            public readonly MethodInfo _isAnyString;
+            public readonly MethodInfo _isOneOfString;
+            public readonly MethodInfo _isNotOneOfString;
+            public readonly MethodInfo _isAnyKey_Typed;
+            public readonly MethodInfo _isAnyKey_Untyped;
+            public readonly string _supportedExtensionNames;
+
+            public ExpressionConverterMethods()
+            {
+                MethodInfo ResolveMethod([DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicMethods)] Type baseType, string name)
+                {
+                    var method = baseType.GetMethod(name, BindingFlags.Static | BindingFlags.Public);
+                    if (method == null)
+                    {
+                        throw new MissingMethodException($"Expected to have method '{name}' on type '{baseType.FullName}'.");
+                    }
+                    return method!;
+                }
+
+                MethodInfo ResolveAmbiguousMethod([DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicMethods)] Type baseType, string name, int genericParameterCount)
+                {
+                    var methods = baseType.GetMethods(BindingFlags.Static | BindingFlags.Public);
+                    foreach (var method in methods)
+                    {
+                        if (method.Name == name &&
+                            (!method.IsGenericMethodDefinition && genericParameterCount == 0) ||
+                            (method.IsGenericMethodDefinition && method.GetGenericArguments().Length == genericParameterCount))
+                        {
+                            return method;
+                        }
+                    }
+                    throw new MissingMethodException($"Expected to have method '{name}' on type '{baseType.FullName}'.");
+                }
+
+                _hasAncestor = ResolveMethod(typeof(RepositoryExtensions), nameof(RepositoryExtensions.HasAncestor));
+                _withinKilometers = ResolveMethod(typeof(GeoExtensions), nameof(GeoExtensions.WithinKilometers));
+                _isAnyString = ResolveMethod(typeof(RepositoryExtensions), nameof(RepositoryExtensions.IsAnyString));
+                _isOneOfString = ResolveMethod(typeof(RepositoryExtensions), nameof(RepositoryExtensions.IsOneOfString));
+                _isNotOneOfString = ResolveMethod(typeof(RepositoryExtensions), nameof(RepositoryExtensions.IsNotOneOfString));
+                _isAnyKey_Typed = ResolveAmbiguousMethod(typeof(RepositoryExtensions), nameof(RepositoryExtensions.IsAnyKey), 1);
+                _isAnyKey_Untyped = ResolveAmbiguousMethod(typeof(RepositoryExtensions), nameof(RepositoryExtensions.IsAnyKey), 0);
+
+                var supportedExtensionNamesBuilder = new StringBuilder();
+                var supportedMethods = new[] { _hasAncestor, _withinKilometers, _isAnyString, _isOneOfString, _isNotOneOfString, _isAnyKey_Typed };
+                for (int i = 0; i < supportedMethods.Length; i++)
+                {
+                    if (i == 0)
+                    {
+                        supportedExtensionNamesBuilder.Append(supportedMethods[i].Name);
+                    }
+                    else if (i == supportedMethods.Length - 1)
+                    {
+                        supportedExtensionNamesBuilder.Append(" and ");
+                        supportedExtensionNamesBuilder.Append(supportedMethods[i].Name);
+                    }
+                    else
+                    {
+                        supportedExtensionNamesBuilder.Append(", ");
+                        supportedExtensionNamesBuilder.Append(supportedMethods[i].Name);
+                    }
+                }
+                _supportedExtensionNames = supportedExtensionNamesBuilder.ToString();
+            }
+        }
+
+        private static readonly ExpressionConverterMethods _extensionMethods = new();
 
         public DefaultExpressionConverter(
             IInstantTimestampConverter instantTimestampConverter,
@@ -183,7 +256,7 @@
 
                 var propertyInfo = (PropertyInfo)targetMemberAccess.Member;
 
-                if (callExpression.Method == typeof(RepositoryExtensions).GetMethod(nameof(RepositoryExtensions.HasAncestor), BindingFlags.Static | BindingFlags.Public) &&
+                if (callExpression.Method == _extensionMethods._hasAncestor &&
                     callExpression.Arguments.Count == 2)
                 {
                     if (propertyInfo.Name != nameof(Model<>.Key))
@@ -195,7 +268,7 @@
                     return Filter.HasAncestor(EvaluateExpressionRHSToValue(parentExpression)?.KeyValue);
                 }
                 else if (
-                    callExpression.Method == typeof(GeoExtensions).GetMethod(nameof(GeoExtensions.WithinKilometers), BindingFlags.Static | BindingFlags.Public) &&
+                    callExpression.Method == _extensionMethods._withinKilometers &&
                     callExpression.Arguments.Count == 3)
                 {
                     if (propertyInfo.PropertyType != typeof(LatLng))
@@ -225,13 +298,13 @@
                     };
                     return null;
                 }
-                else if (callExpression.Method == typeof(RepositoryExtensions).GetMethod(nameof(RepositoryExtensions.IsAnyString), BindingFlags.Static | BindingFlags.Public) &&
+                else if (callExpression.Method == _extensionMethods._isAnyString &&
                     callExpression.Arguments.Count == 2)
                 {
                     var targetValue = Expression.Lambda<Func<string>>(callExpression.Arguments[1]).Compile()();
                     return Filter.Equal(propertyInfo.Name, targetValue);
                 }
-                else if (callExpression.Method == typeof(RepositoryExtensions).GetMethod(nameof(RepositoryExtensions.IsOneOfString), BindingFlags.Static | BindingFlags.Public) &&
+                else if (callExpression.Method == _extensionMethods._isOneOfString &&
                     callExpression.Arguments.Count == 2)
                 {
                     var targetValue = Expression.Lambda<Func<string[]>>(callExpression.Arguments[1]).Compile()();
@@ -241,7 +314,7 @@
                     }
                     return Filter.In(propertyInfo.Name, targetValue);
                 }
-                else if (callExpression.Method == typeof(RepositoryExtensions).GetMethod(nameof(RepositoryExtensions.IsNotOneOfString), BindingFlags.Static | BindingFlags.Public) &&
+                else if (callExpression.Method == _extensionMethods._isNotOneOfString &&
                     callExpression.Arguments.Count == 2)
                 {
                     var targetValue = Expression.Lambda<Func<string[]>>(callExpression.Arguments[1]).Compile()();
@@ -251,9 +324,18 @@
                     }
                     return Filter.NotIn(propertyInfo.Name, targetValue);
                 }
+                else if (
+                    ((callExpression.Method.IsConstructedGenericMethod &&
+                      callExpression.Method.GetGenericMethodDefinition() == _extensionMethods._isAnyKey_Typed) ||
+                     callExpression.Method == _extensionMethods._isAnyKey_Untyped) &&
+                    callExpression.Arguments.Count == 2)
+                {
+                    var targetValue = Expression.Lambda<Func<UntypedKey>>(Expression.TypeAs(callExpression.Arguments[1], typeof(UntypedKey))).Compile()();
+                    return Filter.Equal(propertyInfo.Name, targetValue.__InternalDatastoreKey__);
+                }
                 else
                 {
-                    throw new InvalidOperationException($"The only supported method call expressions are calling 'HasAncestor' on the primary Key and calling 'WithinKilometers' on geopoint properties. Attempted to invoke unsupported '{callExpression.Method.Name}' method.");
+                    throw new InvalidOperationException($"The only supported method call expressions are {_extensionMethods._supportedExtensionNames}. Attempted to invoke unsupported '{callExpression.Method.Name}' method.");
                 }
             }
             else if (
